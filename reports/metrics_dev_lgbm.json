@@ -1,0 +1,89 @@
+{
+  "macro_f1": 0.7258680100004735,
+  "weighted_f1": 0.9635294102452558,
+  "accuracy": 0.9682912862535084,
+  "n": 247976,
+  "per_class": {
+    "Benign": {
+      "precision": 0.9749655391793023,
+      "recall": 0.9924606708222025,
+      "f1": 0.9836353181872886,
+      "support": 185295
+    },
+    "FTP-BruteForce": {
+      "precision": 0.22495755517826826,
+      "recall": 1.0,
+      "f1": 0.3672903672903673,
+      "support": 530
+    },
+    "SSH-Bruteforce": {
+      "precision": 0.9998214604534904,
+      "recall": 1.0,
+      "f1": 0.9999107222569413,
+      "support": 11200
+    },
+    "DoS attacks-GoldenEye": {
+      "precision": 1.0,
+      "recall": 0.9996907854050712,
+      "f1": 0.999845368795423,
+      "support": 3234
+    },
+    "DoS attacks-Slowloris": {
+      "precision": 0.9975845410628019,
+      "recall": 0.9939831528279182,
+      "f1": 0.9957805907172996,
+      "support": 831
+    },
+    "DoS attacks-Hulk": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0,
+      "support": 37845
+    },
+    "DoS attacks-SlowHTTPTest": {
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "support": 1723
+    },
+    "Infilteration": {
+      "precision": 0.6631551901336074,
+      "recall": 0.352691992347636,
+      "f1": 0.46048171275646743,
+      "support": 7318
+    }
+  },
+  "binary": {
+    "detection_rate": 0.9246661667810022,
+    "false_positive_rate": 0.007539329177797566,
+    "precision": 0.97646404744255,
+    "f1": 0.9498594688496111,
+    "roc_auc": 0.9894034579680877,
+    "tp": 57959,
+    "fp": 1397,
+    "fn": 4722,
+    "tn": 183898
+  },
+  "roc_auc_per_class": {
+    "Benign": 0.9894034579680876,
+    "FTP-BruteForce": 0.9987008676869312,
+    "SSH-Bruteforce": 0.9999999822767992,
+    "DoS attacks-GoldenEye": 0.9999999557799201,
+    "DoS attacks-Slowloris": 0.9999988119438306,
+    "DoS attacks-Hulk": 1.0,
+    "DoS attacks-SlowHTTPTest": 0.9996203963979037,
+    "Infilteration": 0.9306853710321863
+  },
+  "model": {
+    "kind": "lgbm",
+    "alpha": 0.5,
+    "smote_min": 0,
+    "params": {
+      "n_estimators": 300
+    },
+    "val_macro_f1_raw": 0.6804300464230922,
+    "val_macro_f1": 0.8035759735310248,
+    "train_seconds": 309.74049496650696,
+    "n_features": 50
+  }
+}

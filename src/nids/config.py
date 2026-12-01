@@ -51,3 +51,12 @@ LABEL_COL = "Label"
 DROP_COLS = ["Flow ID", "Src IP", "Src Port", "Dst IP", "Timestamp"]
 
 RANDOM_STATE = 42
+
+# Hyper-parameters selected by validation macro-F1 (see reports/experiments.jsonl).
+# Updated after tuning; used by `python main.py all`.
+BEST_PARAMS: dict[str, dict] = {
+    "rf": {"alpha": 0.5},
+    "xgb": {"alpha": 0.5},
+    "lgbm": {"alpha": 0.5},
+    "mlp": {"alpha": 0.5},
+}
