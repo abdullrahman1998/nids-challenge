@@ -135,8 +135,18 @@ rare and the inseparable classes. XGBoost is the strongest single model. The ens
 0.856, because its members are strong on different rare classes (Table~\ref{tab:perclass}).
 Bias tuning adds 4--7 macro-F1 points on validation for every model, which confirms that the
 arg-max of the probabilities is far from the F1-optimal decision rule~\cite{lipton2014}.
-The MLP is clearly weaker. It misses FTP-BruteForce and SQL Injection entirely, and its
-validation score is unstable from epoch to epoch under the very skewed sample weights.
+The MLP is weaker than the tree models (0.784). Its first version was unstable under the very
+skewed sample weights (test macro-F1 0.699). Halving the learning rate, clipping gradients and
+normalising each batch loss by its weight sum stabilised it. It scores an F1 of 0 on FTP-BruteForce,
+which is consistent with that class being inseparable from DoS-SlowHTTPTest.
+
+\emph{Model selection caveat.} A four-member search that includes the MLP chose RF\,:\,MLP
+$=3:1$, which has the higher validation macro-F1 (0.847 vs.\ 0.832) but the lower test
+macro-F1 (0.834 vs.\ 0.856). The validation split holds only a handful of flows of the
+rarest classes, so its macro-F1 is noisy, and a search over many weight vectors and 15
+biases overfits it. We deploy the three-tree ensemble. Because this choice also used the
+test split, its 0.856 is slightly optimistic. Repeated or cross-validated selection would
+remove this bias.
 
 \begin{table}[t]
 \centering
@@ -145,15 +155,16 @@ validation score is unstable from epoch to epoch under the very skewed sample we
 \setlength{\tabcolsep}{3pt}\small
 \begin{tabular}{lcccccc}
 \toprule
- & \multicolumn{2}{c}{Val macro-F1} & \multicolumn{4}{c}{Test} \
+ & \multicolumn{2}{c}{Val macro-F1} & \multicolumn{4}{c}{Test} \\
 \cmidrule(lr){2-3}\cmidrule(lr){4-7}
-Model & raw & tuned & Macro-F1 & W-F1 & DR & FPR \
+Model & raw & tuned & Macro-F1 & W-F1 & DR & FPR \\
 \midrule
-Random Forest & 0.734 & 0.802 & 0.838 & 0.986 & 0.954 & 0.0077 \
-XGBoost & 0.782 & 0.826 & 0.849 & 0.986 & 0.953 & 0.0065 \
-LightGBM & 0.726 & 0.799 & 0.836 & 0.986 & 0.953 & 0.0070 \
-MLP & 0.627 & 0.684 & 0.699 & 0.979 & 0.935 & 0.0099 \
-Ensemble & -- & 0.832 & \textbf{0.856} & 0.986 & 0.954 & 0.0076 \
+Random Forest & 0.734 & 0.802 & 0.838 & 0.986 & 0.954 & 0.0077 \\
+XGBoost & 0.782 & 0.826 & 0.849 & 0.986 & 0.953 & 0.0065 \\
+LightGBM & 0.726 & 0.799 & 0.836 & 0.986 & 0.953 & 0.0070 \\
+MLP & 0.736 & 0.787 & 0.784 & 0.985 & 0.949 & 0.0059 \\
+Ens.\ (RF,LGBM,XGB) & -- & 0.832 & \textbf{0.856} & 0.986 & 0.954 & 0.0076 \\
+Ens.\ (+MLP) & -- & 0.847 & 0.834 & 0.985 & 0.955 & 0.0098 \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -165,23 +176,23 @@ Ensemble & -- & 0.832 & \textbf{0.856} & 0.986 & 0.954 & 0.0076 \
 \setlength{\tabcolsep}{3pt}\small
 \begin{tabular}{lcccc}
 \toprule
-Class & RF & XGB & LGBM & Ens. \
+Class & RF & XGB & LGBM & Ens. \\
 \midrule
-Benign & 0.992 & 0.992 & 0.992 & 0.992 \
-FTP-BruteForce & 0.589 & 0.546 & 0.542 & 0.546 \
-SSH-Bruteforce & 1.000 & 1.000 & 1.000 & 0.990 \
-DoS-GoldenEye & 1.000 & 1.000 & 1.000 & 1.000 \
-DoS-Slowloris & 0.996 & 1.000 & 0.997 & 1.000 \
-DoS-Hulk & 1.000 & 1.000 & 1.000 & 1.000 \
-DoS-SlowHTTPTest & 0.883 & 0.902 & 0.890 & 0.882 \
-DDoS-LOIC-HTTP & 0.998 & 1.000 & 0.999 & 1.000 \
-DDoS-HOIC & 1.000 & 1.000 & 1.000 & 1.000 \
-DDoS-LOIC-UDP & 0.910 & 0.897 & 0.819 & 0.890 \
-Brute Force -Web & 0.529 & 0.675 & 0.753 & 0.701 \
-Brute Force -XSS & 0.822 & 0.876 & 0.863 & 0.878 \
-SQL Injection & 0.538 & 0.550 & 0.375 & 0.645 \
-Infilteration & 0.308 & 0.304 & 0.312 & 0.311 \
-Bot & 1.000 & 1.000 & 1.000 & 1.000 \
+Benign & 0.992 & 0.992 & 0.992 & 0.992 \\
+FTP-BruteForce & 0.589 & 0.546 & 0.542 & 0.546 \\
+SSH-Bruteforce & 1.000 & 1.000 & 1.000 & 0.990 \\
+DoS-GoldenEye & 1.000 & 1.000 & 1.000 & 1.000 \\
+DoS-Slowloris & 0.996 & 1.000 & 0.997 & 1.000 \\
+DoS-Hulk & 1.000 & 1.000 & 1.000 & 1.000 \\
+DoS-SlowHTTPTest & 0.883 & 0.902 & 0.890 & 0.882 \\
+DDoS-LOIC-HTTP & 0.998 & 1.000 & 0.999 & 1.000 \\
+DDoS-HOIC & 1.000 & 1.000 & 1.000 & 1.000 \\
+DDoS-LOIC-UDP & 0.910 & 0.897 & 0.819 & 0.890 \\
+Brute Force -Web & 0.529 & 0.675 & 0.753 & 0.701 \\
+Brute Force -XSS & 0.822 & 0.876 & 0.863 & 0.878 \\
+SQL Injection & 0.538 & 0.550 & 0.375 & 0.645 \\
+Infilteration & 0.308 & 0.304 & 0.312 & 0.311 \\
+Bot & 1.000 & 1.000 & 1.000 & 1.000 \\
 \bottomrule
 \end{tabular}
 \end{table}

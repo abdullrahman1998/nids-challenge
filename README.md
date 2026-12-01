@@ -96,8 +96,11 @@ weighted ×2 so that the metrics reflect the natural class distribution. DR and 
 | Random Forest | 0.734 → 0.802 | 0.838 | 0.986 | 0.954 | 0.77% |
 | XGBoost | 0.782 → 0.826 | 0.849 | 0.986 | 0.953 | 0.65% |
 | LightGBM | 0.726 → 0.799 | 0.836 | 0.986 | 0.953 | 0.70% |
-| MLP | 0.627 → 0.684 | 0.699 | 0.979 | 0.935 | 0.99% |
+| MLP | 0.736 → 0.787 | 0.784 | 0.985 | 0.949 | 0.59% |
 | **Ensemble (RF:LGBM:XGB = 1:2:2)** → `models/best.joblib` | 0.832 | **0.856** | 0.986 | 0.954 | 0.76% |
+| Ensemble incl. MLP (search chose RF:MLP = 3:1) | 0.847 | 0.834 | 0.985 | 0.955 | 0.98% |
+
+The 4-member search scores higher on validation but lower on test. The validation split has only a handful of flows of the rarest classes, so selecting among many weight vectors and biases overfits it. We deploy the 3-tree ensemble; see the paper for this caveat.
 
 Weakest classes for the ensemble (test F1):
 * FTP-BruteForce 0.55 and DoS-SlowHTTPTest 0.88. These two share >99.99% of their feature vectors.

@@ -6,3 +6,4 @@
 {"kind": "ensemble", "members": ["rf", "lgbm", "xgb"], "weights": [1, 2, 2], "val_macro_f1": 0.8320619307672458, "tag": "ensemble", "timestamp": "2026-12-01T02:11:24"}
 {"kind": "mlp", "alpha": 0.5, "smote_min": 0, "params": {}, "val_macro_f1_raw": 0.7355806399503005, "val_macro_f1": 0.7865940077886133, "train_seconds": 3908.8779995441437, "n_features": 49, "tag": "mlp", "timestamp": "2026-12-01T03:27:56"}
 {"kind": "ensemble", "members": ["rf", "lgbm", "xgb", "mlp"], "weights": [1, 1, 2, 0], "val_macro_f1": 0.8284159681895644, "tag": "ensemble4", "timestamp": "2026-12-01T03:43:30"}
+{"kind": "ensemble", "members": ["rf", "lgbm", "xgb", "mlp"], "weights": [3, 0, 0, 1], "val_macro_f1": 0.8473790659078112, "tag": "ensemble4", "timestamp": "2026-12-01T05:13:46"}
