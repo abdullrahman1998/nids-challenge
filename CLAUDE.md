@@ -26,12 +26,14 @@ Windows 11, 7.6 GB RAM, 12 logical cores, no GPU, ~140 GB free on C:.
 - [x] Project scaffolding, git init, venv, config, downloader
 - [x] Download all 10 days → `data/raw/` (7 GB)
 - [x] Phase 1: cleaning → `data/processed/*.parquet`; `train.parquet` (2.1M unique rows w/ weights) + `test.parquet` (1.8M); EDA in `reports/`
-- [~] Phase 2 test macro-F1: rf 0.8377, lgbm 0.8361, mlp 0.6993 (MLP unstable: val F1 oscillates, lr too high). xgb NOT trained yet (run killed by OS memory reaper at start). Next: xgb, lgbm retune, ensemble rf+lgbm, promote best → `models/best.joblib`
-- RAM is the bottleneck: run ONE training process at a time; the OS reaper killed a run at ~0 MB free. User authorised closing non-essential apps to protect training (never kill system processes / unsaved editors).
-- [x] Phase 3: Streamlit dashboard written (`app/dashboard.py`, sample `app/sample_flows.csv`) — needs a trained `best.joblib` to run
-- [x] main.py CLI, README (results section pending), tests (9 passing: `pytest -q`)
-- [ ] Final retrain on train+test for leaderboard submission (optional, decide after ablation)
-- [ ] Paper (IEEE, 4 pages) — verify every citation with web search before using it
+- [x] Phase 2 test macro-F1: ensemble(rf,lgbm,xgb 1:2:2) 0.856 > xgb 0.849 > rf 0.838 > lgbm 0.836 > mlp 0.784 (after stabilising). Ensemble incl. MLP: val 0.847 but test 0.834 (val overfit, disclosed in paper). Ablation (lgbm): alpha no consistent effect after bias tuning; SMOTE val↑ but test 0.817 (FTP→0) → not used.
+- [x] FINAL model `models/best.joblib` = final_ensemble (rf,lgbm,xgb retrained with `--full` on train+test, weights 1:3:2). metrics_best.json = held-out metrics of `ensemble`, with a note.
+- Long runs: launch DETACHED via `Start-Process powershell -File chain.ps1` (Claude Code's memory reaper kills its own background shells). Use `cmd /c ... > log 2>&1` for UTF-8 logs (PowerShell `*>` writes UTF-16).
+- Bash tool collapses `\\` in heredocs → write scripts with the Write tool when they contain backslashes (LaTeX!).
+- [x] Phase 3: Streamlit dashboard redesigned (threat level, severity donut, timeline, attack cards+playbook, model comparison); headless-tested with AppTest.
+- [x] main.py CLI, README results, tests (10 passing: `pytest -q`)
+- [x] Paper filled (tables, CM, ROC, ablation, caveat, conclusion). TODO: author names/university; compile on Overleaf and check 4-page limit.
+- [ ] Push to GitHub: user must run `gh auth login --web --git-protocol https -h github.com` (gh installed at C:\Program Files\GitHub CLI). Data/models are gitignored.
 
 ## Notes / decisions
 - Thuesday-20-02 file (4 GB) has extra identifier columns (Flow ID, Src/Dst IP, Src Port) → dropped.

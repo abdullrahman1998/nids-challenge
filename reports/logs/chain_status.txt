@@ -1,1 +1,6 @@
 started chain5 (final models on train+test) 2026-12-01T10:18:56
+final_rf exit 0 2026-12-01T10:28:34
+final_lgbm exit 0 2026-12-01T10:51:04
+final_xgb exit 0 2026-12-01T11:16:35
+final_ensemble exit 0 2026-12-01T11:40:47
+DONE 2026-12-01T11:40:47

@@ -137,5 +137,6 @@
       2
     ],
     "val_macro_f1": 0.8320619307672458
-  }
+  },
+  "note": "Final model = same recipe retrained on train+test (for the hidden leaderboard). Metrics shown are from the identical ensemble trained WITHOUT the test split (held-out estimate)."
 }

@@ -57,7 +57,9 @@ SEV_ORDER = ["Critical", "High", "Medium", "None"]
 SEV_COLOR = {"Critical": "#e5484d", "High": "#f76b15", "Medium": "#f5c518", "None": "#30a46c"}
 SHOW_COLS = ["Dst Port", "Protocol", "Timestamp", "Flow Duration", "Tot Fwd Pkts", "Tot Bwd Pkts",
              "TotLen Fwd Pkts", "Flow Byts/s", "Flow Pkts/s"]
-FRIENDLY = {"best": "★ Best model (deployed)", "ensemble": "Ensemble (RF + LightGBM + XGBoost)",
+FRIENDLY = {"best": "★ Final model (deployed)", "ensemble": "Ensemble (RF + LightGBM + XGBoost)",
+            "final_ensemble": "Final ensemble (trained on train+test)", "final_rf": "Final RF (train+test)",
+            "final_lgbm": "Final LightGBM (train+test)", "final_xgb": "Final XGBoost (train+test)",
             "ensemble4": "Ensemble incl. MLP", "rf": "Random Forest", "xgb": "XGBoost",
             "lgbm": "LightGBM", "mlp": "MLP (neural network)"}
 
@@ -315,6 +317,8 @@ with tab_report:
 with tab_model:
     st.subheader(f"Model: {FRIENDLY.get(model_path.stem, model_path.stem)}")
     if test_m:
+        if test_m.get("note"):
+            st.info(test_m["note"])
         c = st.columns(4)
         c[0].metric("Test macro-F1", f"{test_m['macro_f1']:.4f}")
         c[1].metric("Test accuracy", f"{test_m['accuracy']:.4f}")

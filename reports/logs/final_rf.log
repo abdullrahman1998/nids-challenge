@@ -1,2 +1,3 @@
 [final] train+test combined: 2,250,498 unique rows
 [train] rf alpha=0.5 smote_min=0 rows=1,912,546 feats=49
+[val] rf: macro-F1 raw=0.7503 bias-tuned=0.8043 (497s)

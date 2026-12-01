@@ -1,0 +1,7 @@
+[final] train+test combined: 2,250,498 unique rows
+[train] xgb alpha=0.5 smote_min=0 rows=1,912,546 feats=49
+[0]	validation_0-mlogloss:1.42170
+[100]	validation_0-mlogloss:0.11911
+[200]	validation_0-mlogloss:0.11712
+[274]	validation_0-mlogloss:0.11696
+[val] xgb: macro-F1 raw=0.7805 bias-tuned=0.8177 (1470s)
