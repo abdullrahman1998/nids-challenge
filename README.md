@@ -6,6 +6,8 @@ resumable data download → chunked cleaning → leakage-safe dataset constructi
 feature selection → imbalance-aware gradient boosting / neural models → evaluation →
 a Streamlit **Threat Report** dashboard.
 
+**Live demo:** https://super-intrusion-detector.streamlit.app/ (click *Use sample traffic*, or upload a CICFlowMeter CSV).
+
 ```
 Raw CSVs ──► Phase 1: data engineering ──► Phase 2: models ──► Phase 3: dashboard
              (clean, split, select,          (RF, XGBoost,        (CSV upload →
