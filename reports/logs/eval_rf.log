@@ -1,0 +1,23 @@
+                          precision    recall  f1-score   support
+
+                  Benign     0.9914    0.9923    0.9919 2665364.0
+          FTP-BruteForce     0.6149    0.5644    0.5886    1304.0
+          SSH-Bruteforce     0.9999    0.9999    0.9999   28122.0
+   DoS attacks-GoldenEye     1.0000    0.9995    0.9998    8272.0
+   DoS attacks-Slowloris     0.9942    0.9981    0.9961    2059.0
+        DoS attacks-Hulk     1.0000    1.0000    1.0000   94823.0
+DoS attacks-SlowHTTPTest     0.8726    0.8941    0.8832    4353.0
+  DDoS attacks-LOIC-HTTP     0.9972    0.9996    0.9984  115599.0
+        DDOS attack-HOIC     1.0000    0.9997    0.9999  142819.0
+    DDOS attack-LOIC-UDP     0.8960    0.9254    0.9104     335.0
+        Brute Force -Web     0.5271    0.5312    0.5292     128.0
+        Brute Force -XSS     1.0000    0.6981    0.8222      53.0
+           SQL Injection     1.0000    0.3684    0.5385      19.0
+           Infilteration     0.3214    0.2961    0.3083   32167.0
+                     Bot     0.9998    0.9995    0.9997   61880.0
+
+                accuracy                         0.9859 3157297.0
+               macro avg     0.8810    0.8178    0.8377 3157297.0
+            weighted avg     0.9854    0.9859    0.9857 3157297.0
+
+[test] rf: macro-F1=0.8377  binary DR=0.9536 FPR=0.00769

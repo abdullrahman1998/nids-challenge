@@ -1,1 +1,2 @@
 [train] rf alpha=0.5 smote_min=0 rows=1,441,327 feats=49
+[val] rf: macro-F1 raw=0.7337 bias-tuned=0.8024 (389s)

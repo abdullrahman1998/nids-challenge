@@ -26,7 +26,8 @@ Windows 11, 7.6 GB RAM, 12 logical cores, no GPU, ~140 GB free on C:.
 - [x] Project scaffolding, git init, venv, config, downloader
 - [x] Download all 10 days → `data/raw/` (7 GB)
 - [x] Phase 1: cleaning → `data/processed/*.parquet`; `train.parquet` (2.1M unique rows w/ weights) + `test.parquet` (1.8M); EDA in `reports/`
-- [~] Phase 2: first full runs of lgbm/xgb/rf/mlp (logs: `reports/logs/`, experiment log `reports/experiments.jsonl`). Next: alpha/SMOTE ablation, ensemble, promote best → `models/best.joblib`
+- [~] Phase 2 test macro-F1: rf 0.8377, lgbm 0.8361, mlp 0.6993 (MLP unstable: val F1 oscillates, lr too high). xgb NOT trained yet (run killed by OS memory reaper at start). Next: xgb, lgbm retune, ensemble rf+lgbm, promote best → `models/best.joblib`
+- RAM is the bottleneck: run ONE training process at a time; the OS reaper killed a run at ~0 MB free. User authorised closing non-essential apps to protect training (never kill system processes / unsaved editors).
 - [x] Phase 3: Streamlit dashboard written (`app/dashboard.py`, sample `app/sample_flows.csv`) — needs a trained `best.joblib` to run
 - [x] main.py CLI, README (results section pending), tests (9 passing: `pytest -q`)
 - [ ] Final retrain on train+test for leaderboard submission (optional, decide after ablation)
