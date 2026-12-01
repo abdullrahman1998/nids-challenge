@@ -1,0 +1,184 @@
+% IEEE conference format, 4 pages. Compile: pdflatex main && pdflatex main  (or upload to Overleaf)
+% Numbers marked \TODO{} are filled from reports/metrics_*.json after the final run.
+\documentclass[conference]{IEEEtran}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{amsmath}
+\usepackage{xcolor}
+\usepackage{url}
+\newcommand{\TODO}[1]{\textcolor{red}{#1}}
+\graphicspath{{../reports/figures/}}
+
+\begin{document}
+
+\title{Imbalance-Aware Multi-Class Network Intrusion Detection on CSE-CIC-IDS2018}
+
+\author{\IEEEauthorblockN{\TODO{Team member names}}
+\IEEEauthorblockA{\TODO{Department, University}\\ \TODO{emails}}}
+
+\maketitle
+
+\begin{abstract}
+We present an end-to-end pipeline for 15-class flow-based intrusion detection on
+CSE-CIC-IDS2018, optimised for macro-averaged F1. The pipeline reads the 16.2 million
+flows in chunks and removes the data-quality problems we found during analysis.
+Duplicate flows are collapsed into multiplicity weights, which preserves the class priors
+while shrinking the training matrix. Train/test membership is decided by a hash of each
+flow's feature vector, so duplicates cannot leak across the split. Class imbalance is handled
+with tempered class weights, optional SMOTE, and per-class decision biases tuned for
+macro-F1. We compare a Random Forest baseline, XGBoost, LightGBM, a multilayer perceptron
+and a soft-voting ensemble. The best model reaches a macro-F1 of \TODO{X.XXX} on a
+held-out split that keeps the natural class distribution. We also show that the
+remaining errors come mostly from properties of the dataset rather than the models. The
+FTP-BruteForce and DoS-SlowHTTPTest flows share more than 99.99\% of their feature
+vectors, and 28.5\% of Infilteration flows are identical to Benign flows. The models are
+deployed in a Streamlit dashboard that turns an uploaded CICFlowMeter CSV into a threat report.
+\end{abstract}
+
+\begin{IEEEkeywords}
+intrusion detection, class imbalance, gradient boosting, CSE-CIC-IDS2018, macro-F1
+\end{IEEEkeywords}
+
+\section{Introduction}
+Machine-learning NIDS research relies heavily on public flow datasets generated with
+the methodology of Sharafaldin et al.~\cite{sharafaldin2018}. Sommer and Paxson
+identified challenges specific to deploying ML for intrusion detection, including the
+high cost of errors and the difficulty of sound evaluation~\cite{sommer2010}. A survey of
+models built on CSE-CIC-IDS2018 found that most studies did not address class imbalance,
+that data-cleaning steps were documented inadequately, and that reported scores were
+unexpectedly high~\cite{leevy2020}. Other work has documented labelling and
+feature-generation errors in the CIC datasets~\cite{engelen2021,liu2022}. We therefore
+treat evaluation hygiene as a first-class goal. Our contributions are:
+(i) a reproducible, memory-bounded pipeline with a leakage-safe split;
+(ii) an imbalance strategy that combines multiplicity weights, tempered class weights and
+macro-F1 decision biases;
+(iii) a comparison of tree ensembles and a neural network; and
+(iv) an analysis of irreducible label conflicts that bound the achievable macro-F1.
+
+\section{Data Engineering}
+\subsection{Dataset and cleaning}
+The ten daily CSVs contain 16{,}232{,}943 labelled flows with 78 numeric CICFlowMeter
+features (Fig.~\ref{fig:dist}). Benign traffic is 83.1\% of all flows, while SQL Injection
+has only 87 flows. We parse the files in streaming fashion with Apache Arrow,
+which is about $16\times$ faster than pandas on our machine. Cleaning does four things:
+it removes header lines repeated inside the files, drops identifier and time columns
+(Flow ID, IPs, source port, Timestamp) to avoid shortcut learning, casts all features to
+float32, and maps $\pm\infty$ to missing. Missing values occur only in the rate features
+Flow Byts/s and Flow Pkts/s, when Flow Duration is 0. We impute them with the sentinel $-1$,
+which lies outside every valid range.
+
+\begin{figure}[t]
+\centering\includegraphics[width=\columnwidth]{class_distribution.png}
+\caption{Class distribution of CSE-CIC-IDS2018 (log scale).}
+\label{fig:dist}
+\end{figure}
+
+\subsection{Leakage-safe split and duplicate weights}
+Several attack days are highly redundant. For example, FTP-BruteForce has 193k flows but
+only 54 distinct feature vectors. A random row split would therefore place identical flows
+in both train and test. We instead assign each flow to the test split when
+$h(\mathbf{x}) \bmod 10^4 < 2000$, where $h$ is a 64-bit hash of the feature vector,
+and the validation split uses independent hash bits. The test split keeps every attack flow
+and 50\% of Benign flows, and Benign rows are weighted by 2 so that metrics reflect the
+natural distribution. In the training split we subsample Benign to $10^6$ rows and cap each
+attack class at $3\times10^5$ rows. Identical (features, label) rows are then collapsed into
+one row whose weight $n_i$ estimates the number of real flows it represents. This reduces
+the training matrix to 1.70M rows without distorting class priors.
+
+\subsection{Feature selection}
+Feature selection is fitted on the training split only. It removes 8 constant features and
+20 features that are near-perfect aliases ($|\rho_\text{Spearman}|>0.99$). Examples are
+Subflow Fwd Pkts${}\equiv{}$Tot Fwd Pkts and SYN Flag Cnt${}\equiv{}$Fwd PSH Flags,
+the latter an artefact of CICFlowMeter. Fig.~\ref{fig:mi} ranks the remaining features by
+mutual information with the label. Timing features (Fwd IAT Tot, Flow Duration),
+packet-size features and the initial TCP window carry the most information.
+
+\begin{figure}[t]
+\centering\includegraphics[width=0.85\columnwidth]{mutual_information.png}
+\caption{Top-25 selected features by mutual information with the label.}
+\label{fig:mi}
+\end{figure}
+
+\subsection{Class imbalance}
+Following the cost-sensitive and sampling families surveyed in~\cite{he2009}, each training
+row gets weight $w_i = n_i\,W_{c_i}^{-\alpha}$, where $W_c=\sum_{i\in c} n_i$. Setting
+$\alpha=0$ keeps the natural prior and $\alpha=1$ balances all classes. Intermediate values
+trade Benign precision against attack recall, and we tune $\alpha$ on validation macro-F1.
+For classes with very few distinct rows (the web attacks), SMOTE~\cite{chawla2002} can add
+synthetic samples. We rescale their weights so that SMOTE adds diversity without changing
+the class prior. Finally, because the F1-optimal decision rule is generally not the arg-max
+of calibrated probabilities~\cite{lipton2014}, we learn per-class log-probability offsets
+$b_c$ by coordinate ascent on validation macro-F1 and predict
+$\hat y=\arg\max_c \log p_c(\mathbf{x})+b_c$.
+
+\section{Models}
+We use Random Forest~\cite{breiman2001} as the baseline. The gradient-boosted tree models
+are XGBoost~\cite{chen2016} and LightGBM~\cite{ke2017}, both with histogram splits, a
+multi-class soft-max objective and early stopping on validation. The neural model is an
+MLP in PyTorch~\cite{paszke2019} with three hidden layers (512-256-128), batch
+normalisation, SiLU activations and dropout 0.2. Its inputs are signed-$\log(1+|x|)$
+transformed and standardised, which tames the heavy-tailed flow statistics. It is trained
+with weighted cross-entropy, AdamW and a one-cycle schedule, with early stopping on
+validation macro-F1. The ensemble averages member probabilities with weights chosen on
+validation. Tools: scikit-learn~\cite{pedregosa2011}. \TODO{Hyper-parameter search summary.}
+
+\section{Results}
+\TODO{Table~\ref{tab:main}: macro-F1, weighted-F1, detection rate and FPR for each model on the test split.}
+
+\begin{table}[t]
+\centering
+\caption{Test-split results (natural class distribution).}
+\label{tab:main}
+\begin{tabular}{lcccc}
+\toprule
+Model & Macro-F1 & Weighted-F1 & DR & FPR \\
+\midrule
+Random Forest & \TODO{} & \TODO{} & \TODO{} & \TODO{} \\
+XGBoost & \TODO{} & \TODO{} & \TODO{} & \TODO{} \\
+LightGBM & 0.836 & 0.986 & 0.954 & 0.0070 \\
+MLP & \TODO{} & \TODO{} & \TODO{} & \TODO{} \\
+Ensemble & \TODO{} & \TODO{} & \TODO{} & \TODO{} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\TODO{Confusion matrix figure, ROC figure, per-class F1, ablation of $\alpha$/SMOTE/bias tuning.}
+
+\subsection{Irreducible errors}
+FTP-BruteForce and DoS-SlowHTTPTest share 52 of their 57 distinct feature vectors, and
+those shared vectors cover over 99.99\% of both classes' flows. No flow-feature model can
+separate them. Because the label ratio still differs per vector, assigning each vector to
+its majority label bounds the sum of the two classes' F1 scores at 1.41, out of a maximum
+of 2. Similarly, 28.5\% of Infilteration flows have feature vectors that also occur as
+Benign, which agrees with the labelling problems reported in~\cite{liu2022}.
+
+\section{Deployment}
+A Streamlit dashboard loads a serialised bundle containing the cleaning, feature selection,
+model and decision biases. It accepts any CICFlowMeter CSV and reports KPIs, attack types
+by severity, the most-targeted ports and a sortable table of malicious flows. When the
+upload contains labels, it also shows a live confusion matrix and macro-F1.
+
+\section{Conclusion and Future Work}
+\TODO{Summary of best result.} Future work includes the following. Sequence models over
+consecutive flows of a host could recover the context that single-flow features lack, which
+matters for Infilteration and the FTP/SlowHTTPTest pair. The corrected re-labelling
+of~\cite{liu2022} could replace the original labels. Cross-day evaluation would measure
+temporal drift.
+
+\begin{thebibliography}{00}
+\bibitem{sharafaldin2018} I. Sharafaldin, A. H. Lashkari, and A. A. Ghorbani, ``Toward generating a new intrusion detection dataset and intrusion traffic characterization,'' in \emph{Proc. ICISSP}, 2018, pp. 108--116.
+\bibitem{sommer2010} R. Sommer and V. Paxson, ``Outside the closed world: On using machine learning for network intrusion detection,'' in \emph{Proc. IEEE S\&P}, 2010, pp. 305--316.
+\bibitem{leevy2020} J. L. Leevy and T. M. Khoshgoftaar, ``A survey and analysis of intrusion detection models based on CSE-CIC-IDS2018 big data,'' \emph{J. Big Data}, vol. 7, art. 104, 2020.
+\bibitem{engelen2021} G. Engelen, V. Rimmer, and W. Joosen, ``Troubleshooting an intrusion detection dataset: the CICIDS2017 case study,'' in \emph{Proc. IEEE SPW}, 2021, pp. 7--12.
+\bibitem{liu2022} L. Liu, G. Engelen, T. Lynar, D. Essam, and W. Joosen, ``Error prevalence in NIDS datasets: A case study on CIC-IDS-2017 and CSE-CIC-IDS-2018,'' in \emph{Proc. IEEE CNS}, 2022, pp. 254--262.
+\bibitem{he2009} H. He and E. A. Garcia, ``Learning from imbalanced data,'' \emph{IEEE Trans. Knowl. Data Eng.}, vol. 21, no. 9, pp. 1263--1284, 2009.
+\bibitem{chawla2002} N. V. Chawla, K. W. Bowyer, L. O. Hall, and W. P. Kegelmeyer, ``SMOTE: Synthetic minority over-sampling technique,'' \emph{J. Artif. Intell. Res.}, vol. 16, pp. 321--357, 2002.
+\bibitem{lipton2014} Z. C. Lipton, C. Elkan, and B. Naryanaswamy, ``Optimal thresholding of classifiers to maximize F1 measure,'' in \emph{Proc. ECML PKDD}, 2014.
+\bibitem{breiman2001} L. Breiman, ``Random forests,'' \emph{Mach. Learn.}, vol. 45, no. 1, pp. 5--32, 2001.
+\bibitem{chen2016} T. Chen and C. Guestrin, ``XGBoost: A scalable tree boosting system,'' in \emph{Proc. ACM KDD}, 2016, pp. 785--794.
+\bibitem{ke2017} G. Ke \emph{et al.}, ``LightGBM: A highly efficient gradient boosting decision tree,'' in \emph{Proc. NeurIPS}, 2017.
+\bibitem{pedregosa2011} F. Pedregosa \emph{et al.}, ``Scikit-learn: Machine learning in Python,'' \emph{J. Mach. Learn. Res.}, vol. 12, pp. 2825--2830, 2011.
+\bibitem{paszke2019} A. Paszke \emph{et al.}, ``PyTorch: An imperative style, high-performance deep learning library,'' in \emph{Proc. NeurIPS}, 2019.
+\end{thebibliography}
+
+\end{document}
