@@ -44,7 +44,7 @@ class XGBoostModel:
         base = dict(n_estimators=1500, learning_rate=0.1, max_depth=10, subsample=0.8,
                     colsample_bytree=0.8, min_child_weight=1, tree_method="hist",
                     max_bin=256, objective="multi:softprob", num_class=n_classes,
-                    eval_metric="mlogloss", early_stopping_rounds=40, n_jobs=-1,
+                    eval_metric="mlogloss", early_stopping_rounds=40, n_jobs=8,
                     random_state=RANDOM_STATE)
         base.update(params)
         self.model = XGBClassifier(**base)
@@ -101,7 +101,7 @@ class MLPModel:
     name = "mlp"
 
     def __init__(self, n_classes: int, pipeline, hidden=(512, 256, 128), dropout=0.2,
-                 lr=2e-3, batch_size=4096, max_epochs=40, patience=6, threads: int | None = None):
+                 lr=1e-3, batch_size=4096, max_epochs=30, patience=6, threads: int | None = None):
         self.n_classes = n_classes
         self.pipeline = pipeline
         self.hidden, self.dropout = tuple(hidden), dropout
@@ -141,8 +141,10 @@ class MLPModel:
                 if len(idx) < 2:
                     continue
                 opt.zero_grad()
-                loss = (loss_fn(net(Xs[idx]), yt[idx]) * wt[idx]).mean()
+                wb = wt[idx]
+                loss = (loss_fn(net(Xs[idx]), yt[idx]) * wb).sum() / wb.sum()
                 loss.backward()
+                torch.nn.utils.clip_grad_norm_(net.parameters(), 1.0)
                 opt.step()
                 sched.step()
                 total += loss.item() * len(idx)

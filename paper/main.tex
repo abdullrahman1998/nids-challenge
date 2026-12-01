@@ -87,7 +87,7 @@ the training matrix to 1.70M rows without distorting class priors.
 
 \subsection{Feature selection}
 Feature selection is fitted on the training split only. It removes 8 constant features and
-20 features that are near-perfect aliases ($|\rho_\text{Spearman}|>0.99$). Examples are
+21 features that are near-perfect aliases ($|\rho_\text{Spearman}|>0.99$). Examples are
 Subflow Fwd Pkts${}\equiv{}$Tot Fwd Pkts and SYN Flag Cnt${}\equiv{}$Fwd PSH Flags,
 the latter an artefact of CICFlowMeter. Fig.~\ref{fig:mi} ranks the remaining features by
 mutual information with the label. Timing features (Fwd IAT Tot, Flow Duration),

@@ -66,7 +66,7 @@ column-name whitespace are all handled.
   into **multiplicity weights**, so the class priors are preserved. Class weights are
   *tempered*, w = n · W_c^(−α), with α tuned on validation. SMOTE is available for the
   rarest classes, and per-class **decision biases** are tuned for macro-F1.
-* Feature selection: 78 → 50 features. Constant features are removed, along with redundant
+* Feature selection: 78 → 49 features. Constant features are removed, along with redundant
   ones (|Spearman ρ| > 0.99, which covers CICFlowMeter aliases such as
   `Subflow Fwd Pkts ≡ Tot Fwd Pkts`). Relevance is ranked by mutual information.
 
