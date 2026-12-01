@@ -1,0 +1,14 @@
+# data & large artifacts (re-creatable via main.py)
+data/
+models/*.joblib
+models/*.pt
+!models/.gitkeep
+# python
+__pycache__/
+*.pyc
+.venv/
+.ipynb_checkpoints/
+.pytest_cache/
+# os
+.DS_Store
+Thumbs.db
