@@ -14,6 +14,7 @@ macro-F1 on real (imbalanced) traffic.
 """
 from __future__ import annotations
 
+import gc
 import json
 import time
 
@@ -95,10 +96,14 @@ def prepare(seed: int = RANDOM_STATE):
     is_val = ((h >> np.uint64(32)) % np.uint64(10_000)) < VAL_FRAC * 10_000
     idx_tr, idx_va = np.flatnonzero(~is_val), np.flatnonzero(is_val)
     pipe = FeaturePipeline().fit(X_df.iloc[idx_tr])
-    X_all = pipe.transform(X_df)
+    # Transform each split directly (avoids holding a full copy plus two slices:
+    # peak RAM matters on an 8 GB machine).
+    X_tr = pipe.transform(X_df.iloc[idx_tr])
+    X_va = pipe.transform(X_df.iloc[idx_va])
     del X_df
-    data = dict(X_tr=X_all[idx_tr], y_tr=y_all[idx_tr], w_tr=w_all[idx_tr],
-                X_va=X_all[idx_va], y_va=y_all[idx_va], w_va=w_all[idx_va])
+    gc.collect()
+    data = dict(X_tr=X_tr, y_tr=y_all[idx_tr], w_tr=w_all[idx_tr],
+                X_va=X_va, y_va=y_all[idx_va], w_va=w_all[idx_va])
     return pipe, present, data
 
 
