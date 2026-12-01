@@ -22,7 +22,7 @@ import numpy as np
 import pandas as pd
 
 from .bundle import NIDSBundle
-from .config import FIGURES_DIR, LABEL_COL, LABELS, MODELS_DIR, RANDOM_STATE, REPORTS_DIR
+from .config import BENIGN, FIGURES_DIR, LABEL_COL, LABELS, MODELS_DIR, RANDOM_STATE, REPORTS_DIR
 from .dataset import WEIGHT_COL, load_train
 from .features import FeaturePipeline
 from .models import EnsembleModel, LightGBMModel, MLPModel, RandomForestModel, XGBoostModel
@@ -77,10 +77,40 @@ def LABELS_SAFE(c: int) -> str:  # noqa: N802 - helper for log messages
     return _CLASSES[c] if c < len(_CLASSES) else str(c)
 
 
-def prepare(seed: int = RANDOM_STATE):
-    """Load train parquet, fit FeaturePipeline, split train/val (stratified)."""
+def _final_frame(test_benign_keep: float = 0.25, seed: int = RANDOM_STATE) -> pd.DataFrame:
+    """Train + test split combined, for the final (leaderboard) model.
+
+    Test Benign is subsampled (weights scaled up accordingly) to stay within RAM, then
+    identical (features, label) rows are collapsed with summed multiplicity weights,
+    exactly as for the training split.
+    """
+    from .dataset import load_test
+    te = load_test()
+    rng = np.random.default_rng(seed)
+    ben = (te[LABEL_COL] == BENIGN).to_numpy()
+    keep = ~ben | (rng.random(len(te)) < test_benign_keep)
+    te = te[keep]
+    te.loc[te[LABEL_COL] == BENIGN, WEIGHT_COL] = te.loc[te[LABEL_COL] == BENIGN, WEIGHT_COL] / test_benign_keep
+    df = pd.concat([load_train(), te], ignore_index=True)
+    del te
+    gc.collect()
+    h = pd.util.hash_pandas_object(df.drop(columns=[WEIGHT_COL]), index=False).to_numpy()
+    w = pd.Series(df[WEIGHT_COL].to_numpy(np.float64)).groupby(h).sum()
+    first = pd.Series(np.arange(len(df))).groupby(h).first()
+    df = df.iloc[first.to_numpy()].reset_index(drop=True)
+    df[WEIGHT_COL] = w.loc[first.index].to_numpy(np.float32)
+    print(f"[final] train+test combined: {len(df):,} unique rows")
+    return df
+
+
+def prepare(seed: int = RANDOM_STATE, full: bool = False):
+    """Load train parquet, fit FeaturePipeline, split train/val (hash group split).
+
+    ``full=True`` also folds in the held-out test split (final leaderboard model);
+    such models cannot be evaluated on the test split any more.
+    """
     global _CLASSES
-    df = load_train()
+    df = _final_frame() if full else load_train()
     present = [l for l in LABELS if l in set(df[LABEL_COL].unique())]
     _CLASSES = present
     y_all = df[LABEL_COL].map({l: i for i, l in enumerate(present)}).to_numpy(np.int64)

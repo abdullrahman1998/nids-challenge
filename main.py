@@ -51,7 +51,7 @@ def cmd_eda(a):
 
 def cmd_train(a):
     from nids.train import prepare, promote, train_ensemble, train_one
-    prepared = prepare()
+    prepared = prepare(full=a.full)
     if a.model == "ensemble":
         train_ensemble(a.members, prepared=prepared, tag=a.tag or "ensemble")
     else:
@@ -111,7 +111,7 @@ def cmd_all(a):
     for kind in ("rf", "xgb", "lgbm", "mlp"):
         train_one(kind, prepared=prepared, **config.BEST_PARAMS.get(kind, {}))
         evaluate(kind)
-    train_ensemble(["xgb", "lgbm", "mlp"], prepared=prepared)
+    train_ensemble(["rf", "lgbm", "xgb"], prepared=prepared)
     evaluate("ensemble")
     promote("ensemble")
 
@@ -134,6 +134,8 @@ def main(argv=None):
     s.add_argument("--smote", type=int, default=0, help="SMOTE classes below this many rows (0=off)")
     s.add_argument("--members", nargs="*", default=["xgb", "lgbm", "mlp"])
     s.add_argument("--tag", default=None, help="save name (default: model kind)")
+    s.add_argument("--full", action="store_true",
+                   help="final model: also train on the held-out test split (cannot be evaluated afterwards)")
     s.add_argument("--promote", action="store_true", help=f"copy result to models/{DEFAULT_TAG}.joblib")
     s.set_defaults(fn=cmd_train)
 
