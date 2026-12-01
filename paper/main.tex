@@ -27,7 +27,7 @@ while shrinking the training matrix. Train/test membership is decided by a hash 
 flow's feature vector, so duplicates cannot leak across the split. Class imbalance is handled
 with tempered class weights, optional SMOTE, and per-class decision biases tuned for
 macro-F1. We compare a Random Forest baseline, XGBoost, LightGBM, a multilayer perceptron
-and a soft-voting ensemble. The best model reaches a macro-F1 of \TODO{X.XXX} on a
+and a soft-voting ensemble. The best model, a soft-voting ensemble, reaches a macro-F1 of 0.856 on a
 held-out split that keeps the natural class distribution. We also show that the
 remaining errors come mostly from properties of the dataset rather than the models. The
 FTP-BruteForce and DoS-SlowHTTPTest flows share more than 99.99\% of their feature
@@ -120,31 +120,92 @@ normalisation, SiLU activations and dropout 0.2. Its inputs are signed-$\log(1+|
 transformed and standardised, which tames the heavy-tailed flow statistics. It is trained
 with weighted cross-entropy, AdamW and a one-cycle schedule, with early stopping on
 validation macro-F1. The ensemble averages member probabilities with weights chosen on
-validation. Tools: scikit-learn~\cite{pedregosa2011}. \TODO{Hyper-parameter search summary.}
+validation. Tree models use $\alpha=0.5$. XGBoost uses depth 10, learning rate 0.1, row and
+column subsampling of 0.8, and early stopping after 40 rounds without improvement. LightGBM
+uses 127 leaves. The Random Forest has 100 trees of depth at most 25, each grown on a 50\%
+bootstrap sample to fit in 8\,GB of RAM. Ensemble weights are searched over
+$\{0,1,2,3\}^M$ on validation. Tools: scikit-learn~\cite{pedregosa2011}.
 
 \section{Results}
-\TODO{Table~\ref{tab:main}: macro-F1, weighted-F1, detection rate and FPR for each model on the test split.}
+Table~\ref{tab:main} reports validation macro-F1 before and after bias tuning, and the
+test-split metrics. DR and FPR treat the task as attack-vs-Benign detection. All tree models
+reach a weighted-F1 of 0.986, so the macro-F1 differences come almost entirely from the
+rare and the inseparable classes. XGBoost is the strongest single model. The ensemble
+(weights RF\,:\,LightGBM\,:\,XGBoost $=1:2:2$) is best overall with a test macro-F1 of
+0.856, because its members are strong on different rare classes (Table~\ref{tab:perclass}).
+Bias tuning adds 4--7 macro-F1 points on validation for every model, which confirms that the
+arg-max of the probabilities is far from the F1-optimal decision rule~\cite{lipton2014}.
+The MLP is clearly weaker. It misses FTP-BruteForce and SQL Injection entirely, and its
+validation score is unstable from epoch to epoch under the very skewed sample weights.
 
 \begin{table}[t]
 \centering
-\caption{Test-split results (natural class distribution).}
+\caption{Validation macro-F1 (raw arg-max / with tuned biases) and test-split results.}
 \label{tab:main}
-\begin{tabular}{lcccc}
+\setlength{\tabcolsep}{3pt}\small
+\begin{tabular}{lcccccc}
 \toprule
-Model & Macro-F1 & Weighted-F1 & DR & FPR \\
+ & \multicolumn{2}{c}{Val macro-F1} & \multicolumn{4}{c}{Test} \
+\cmidrule(lr){2-3}\cmidrule(lr){4-7}
+Model & raw & tuned & Macro-F1 & W-F1 & DR & FPR \
 \midrule
-Random Forest & \TODO{} & \TODO{} & \TODO{} & \TODO{} \\
-XGBoost & \TODO{} & \TODO{} & \TODO{} & \TODO{} \\
-LightGBM & 0.836 & 0.986 & 0.954 & 0.0070 \\
-MLP & \TODO{} & \TODO{} & \TODO{} & \TODO{} \\
-Ensemble & \TODO{} & \TODO{} & \TODO{} & \TODO{} \\
+Random Forest & 0.734 & 0.802 & 0.838 & 0.986 & 0.954 & 0.0077 \
+XGBoost & 0.782 & 0.826 & 0.849 & 0.986 & 0.953 & 0.0065 \
+LightGBM & 0.726 & 0.799 & 0.836 & 0.986 & 0.953 & 0.0070 \
+MLP & 0.627 & 0.684 & 0.699 & 0.979 & 0.935 & 0.0099 \
+Ensemble & -- & 0.832 & \textbf{0.856} & 0.986 & 0.954 & 0.0076 \
 \bottomrule
 \end{tabular}
 \end{table}
 
-\TODO{Confusion matrix figure, ROC figure, per-class F1, ablation of $\alpha$/SMOTE/bias tuning.}
+\begin{table}[t]
+\centering
+\caption{Per-class test F1 (RF, XGBoost, LightGBM, Ensemble).}
+\label{tab:perclass}
+\setlength{\tabcolsep}{3pt}\small
+\begin{tabular}{lcccc}
+\toprule
+Class & RF & XGB & LGBM & Ens. \
+\midrule
+Benign & 0.992 & 0.992 & 0.992 & 0.992 \
+FTP-BruteForce & 0.589 & 0.546 & 0.542 & 0.546 \
+SSH-Bruteforce & 1.000 & 1.000 & 1.000 & 0.990 \
+DoS-GoldenEye & 1.000 & 1.000 & 1.000 & 1.000 \
+DoS-Slowloris & 0.996 & 1.000 & 0.997 & 1.000 \
+DoS-Hulk & 1.000 & 1.000 & 1.000 & 1.000 \
+DoS-SlowHTTPTest & 0.883 & 0.902 & 0.890 & 0.882 \
+DDoS-LOIC-HTTP & 0.998 & 1.000 & 0.999 & 1.000 \
+DDoS-HOIC & 1.000 & 1.000 & 1.000 & 1.000 \
+DDoS-LOIC-UDP & 0.910 & 0.897 & 0.819 & 0.890 \
+Brute Force -Web & 0.529 & 0.675 & 0.753 & 0.701 \
+Brute Force -XSS & 0.822 & 0.876 & 0.863 & 0.878 \
+SQL Injection & 0.538 & 0.550 & 0.375 & 0.645 \
+Infilteration & 0.308 & 0.304 & 0.312 & 0.311 \
+Bot & 1.000 & 1.000 & 1.000 & 1.000 \
+\bottomrule
+\end{tabular}
+\end{table}
 
-\subsection{Irreducible errors}
+\begin{figure}[t]
+\centering\includegraphics[width=\columnwidth]{cm_ensemble.png}
+\caption{Row-normalised confusion matrix of the ensemble on the test split.}
+\label{fig:cm}
+\end{figure}
+
+\begin{figure}[t]
+\centering\includegraphics[width=\columnwidth]{roc_ensemble.png}
+\caption{One-vs-rest ROC curves of the ensemble on the test split (log FPR axis).}
+\label{fig:roc}
+\end{figure}
+
+Fig.~\ref{fig:cm} shows where the remaining confusion lies. Only 42\% of FTP-BruteForce
+flows are recognised; 43\% are predicted as DoS-SlowHTTPTest and 15\% as SSH-Bruteforce.
+70\% of Infilteration flows are predicted as Benign. The three web attacks are mostly
+confused with Benign (19--37\% of their flows), which is plausible given that they are
+HTTP sessions with only 87--611 examples in total. The first two effects are explained by
+label conflicts in the data (Section~\ref{sec:irreducible}). \TODO{Ablation of $\alpha$ / SMOTE.}
+
+\subsection{Irreducible errors}\label{sec:irreducible}
 FTP-BruteForce and DoS-SlowHTTPTest share 52 of their 57 distinct feature vectors, and
 those shared vectors cover over 99.99\% of both classes' flows. No flow-feature model can
 separate them. Because the label ratio still differs per vector, assigning each vector to
@@ -159,7 +220,11 @@ by severity, the most-targeted ports and a sortable table of malicious flows. Wh
 upload contains labels, it also shows a live confusion matrix and macro-F1.
 
 \section{Conclusion and Future Work}
-\TODO{Summary of best result.} Future work includes the following. Sequence models over
+A carefully cleaned, leakage-safe pipeline with tempered class weights, macro-F1 decision
+biases and a soft-voting ensemble of gradient-boosted trees and a Random Forest reaches a
+test macro-F1 of 0.856, with a 95.4\% attack detection rate at a 0.76\% false-positive rate.
+Most of the remaining gap is caused by flows with identical features but different labels,
+which no single-flow classifier can resolve. Future work includes the following. Sequence models over
 consecutive flows of a host could recover the context that single-flow features lack, which
 matters for Infilteration and the FTP/SlowHTTPTest pair. The corrected re-labelling
 of~\cite{liu2022} could replace the original labels. Cross-day evaluation would measure

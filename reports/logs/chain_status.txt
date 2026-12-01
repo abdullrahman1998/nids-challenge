@@ -1,6 +1,1 @@
-﻿started 2026-12-01T00:22:17
-xgb-train exit 0 2026-12-01T00:49:11
-xgb-eval exit 0 2026-12-01T00:56:27
-ens-train exit 0 2026-12-01T02:11:25
-ens-eval exit 0 2026-12-01T02:20:03
-DONE 2026-12-01T02:20:03
+started chain2 2026-12-01T02:22:19

@@ -88,7 +88,24 @@ dashboard also shows a live confusion matrix and macro-F1.
 * `Infilteration` traffic is largely indistinguishable from Benign at the flow level.
 
 ## Results
-_Filled in by the final training run; see `reports/metrics_*.json` and `reports/figures/`._
+Test split: every attack flow from the hash-held-out 20% plus 50% of its Benign flows, with Benign
+weighted ×2 so that the metrics reflect the natural class distribution. DR and FPR are for attack-vs-Benign detection.
+
+| Model | Val macro-F1 (raw → bias-tuned) | **Test macro-F1** | Weighted-F1 | DR | FPR |
+|---|---|---|---|---|---|
+| Random Forest | 0.734 → 0.802 | 0.838 | 0.986 | 0.954 | 0.77% |
+| XGBoost | 0.782 → 0.826 | 0.849 | 0.986 | 0.953 | 0.65% |
+| LightGBM | 0.726 → 0.799 | 0.836 | 0.986 | 0.953 | 0.70% |
+| MLP | 0.627 → 0.684 | 0.699 | 0.979 | 0.935 | 0.99% |
+| **Ensemble (RF:LGBM:XGB = 1:2:2)** → `models/best.joblib` | 0.832 | **0.856** | 0.986 | 0.954 | 0.76% |
+
+Weakest classes for the ensemble (test F1):
+* FTP-BruteForce 0.55 and DoS-SlowHTTPTest 0.88. These two share >99.99% of their feature vectors.
+* Infilteration 0.31. 28.5% of its flows are identical to Benign flows.
+* The web attacks: SQL Injection 0.65, Brute Force -Web 0.70 and Brute Force -XSS 0.88. They have only 87–611 flows in total.
+
+Per-class tables: `python paper/make_tables.py`. Figures: `reports/figures/cm_*.png`, `roc_*.png`.
+Every run is logged in `reports/experiments.jsonl`.
 
 ## Repository layout
 ```
