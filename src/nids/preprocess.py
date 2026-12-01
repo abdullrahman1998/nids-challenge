@@ -30,6 +30,19 @@ CHUNK_ROWS = 500_000
 FEATURES_FILE = PROCESSED_DIR / "raw_feature_columns.txt"
 
 
+def drop_header_rows(df: pd.DataFrame) -> pd.DataFrame:
+    """Remove header lines repeated inside the CSV body (with or without a Label column).
+
+    A row is a header row when at least half of its cells equal their column name.
+    """
+    if df.empty:
+        return df
+    names = [str(c).strip() for c in df.columns]
+    hits = sum((df[c].astype(str).str.strip() == n).to_numpy() for c, n in zip(df.columns, names))
+    mask = hits >= max(1, len(names) // 2)
+    return df[~mask] if mask.any() else df
+
+
 def clean_frame(df: pd.DataFrame, feature_cols: list[str] | None = None) -> pd.DataFrame:
     """Clean a raw CICFlowMeter frame (training or inference).
 
@@ -38,9 +51,7 @@ def clean_frame(df: pd.DataFrame, feature_cols: list[str] | None = None) -> pd.D
     - maps +/-inf -> NaN (imputation happens in the model pipeline)
     - if ``feature_cols`` is given, reindexes to exactly those columns (missing -> NaN)
     """
-    df = df.rename(columns=lambda c: str(c).strip())
-    if LABEL_COL in df.columns:
-        df = df[df[LABEL_COL].astype(str) != LABEL_COL]
+    df = drop_header_rows(df.rename(columns=lambda c: str(c).strip()))
     df = df.drop(columns=[c for c in DROP_COLS if c in df.columns])
 
     label = df[LABEL_COL].astype(str).str.strip() if LABEL_COL in df.columns else None

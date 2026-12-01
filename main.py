@@ -67,7 +67,9 @@ def cmd_evaluate(a):
 
 def _read_csv(path):
     import pandas as pd
-    return pd.read_csv(path, dtype=str, low_memory=False)
+    from nids.preprocess import drop_header_rows
+    df = pd.read_csv(path, dtype=str, low_memory=False)
+    return drop_header_rows(df.rename(columns=lambda c: str(c).strip())).reset_index(drop=True)
 
 
 def cmd_predict(a):

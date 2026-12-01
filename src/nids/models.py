@@ -118,7 +118,7 @@ class MLPModel:
             torch.set_num_threads(self.threads)
         torch.manual_seed(RANDOM_STATE)
         Xs, Xv = torch.from_numpy(self._scale(X)), torch.from_numpy(self._scale(X_val))
-        yt = torch.from_numpy(np.asarray(y, dtype=np.int64))
+        yt = torch.from_numpy(np.array(y, dtype=np.int64))
         wt = torch.from_numpy((w / w.mean()).astype(np.float32))
         self.n_in = Xs.shape[1]
         net = _build_mlp(self.n_in, self.n_classes, self.hidden, self.dropout)
