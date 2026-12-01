@@ -33,7 +33,7 @@ WEIGHT_COL = "_w"  # estimated number of real flows a unique train row represent
 
 TEST_HASH_FRAC = 0.20      # share of hash space reserved for the test split
 TEST_BENIGN_KEEP = 0.50    # Benign subsample within the test split (memory); attacks kept 100%
-BENIGN_TRAIN_TARGET = 1_500_000
+BENIGN_TRAIN_TARGET = 1_000_000
 ATTACK_TRAIN_CAP = 300_000
 
 
