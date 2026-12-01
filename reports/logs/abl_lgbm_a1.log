@@ -1,0 +1,5 @@
+[train] lgbm alpha=1.0 smote_min=0 rows=1,441,327 feats=49
+C:\Users\qaf\Projects\nids-challenge\.venv\Lib\site-packages\lightgbm\sklearn.py:1106: LGBMDeprecationWarning: The argument 'eval_set' is deprecated, use 'eval_X' and 'eval_y' instead.
+  eval_set = _validate_eval_set_Xy(eval_set=eval_set, eval_X=eval_X, eval_y=eval_y)
+[50]	valid_0's multi_logloss: 0.311547
+[val] lgbm: macro-F1 raw=0.6936 bias-tuned=0.8152 (291s)
