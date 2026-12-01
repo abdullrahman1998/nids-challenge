@@ -89,8 +89,10 @@ def prepare(seed: int = RANDOM_STATE):
     # Group split on the feature-vector hash: rows sharing a feature vector but
     # carrying different labels (FTP-BruteForce vs DoS-SlowHTTPTest) must stay
     # together, otherwise validation would misjudge their inherent ambiguity.
+    # NB: the train/test split already used ``h % 10_000``; use the independent
+    # high 32 bits here, otherwise (almost) no train row could land in validation.
     h = pd.util.hash_pandas_object(X_df, index=False).to_numpy()
-    is_val = ((h ^ np.uint64(seed)) % np.uint64(10_000)) < VAL_FRAC * 10_000
+    is_val = ((h >> np.uint64(32)) % np.uint64(10_000)) < VAL_FRAC * 10_000
     idx_tr, idx_va = np.flatnonzero(~is_val), np.flatnonzero(is_val)
     pipe = FeaturePipeline().fit(X_df.iloc[idx_tr])
     X_all = pipe.transform(X_df)

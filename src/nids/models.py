@@ -37,10 +37,10 @@ class XGBoostModel:
 
     def __init__(self, n_classes: int, **params):
         from xgboost import XGBClassifier
-        base = dict(n_estimators=2000, learning_rate=0.08, max_depth=10, subsample=0.8,
+        base = dict(n_estimators=1500, learning_rate=0.1, max_depth=10, subsample=0.8,
                     colsample_bytree=0.8, min_child_weight=1, tree_method="hist",
                     max_bin=256, objective="multi:softprob", num_class=n_classes,
-                    eval_metric="mlogloss", early_stopping_rounds=50, n_jobs=-1,
+                    eval_metric="mlogloss", early_stopping_rounds=40, n_jobs=-1,
                     random_state=RANDOM_STATE)
         base.update(params)
         self.model = XGBClassifier(**base)
@@ -59,7 +59,7 @@ class LightGBMModel:
 
     def __init__(self, n_classes: int, **params):
         import lightgbm as lgb
-        base = dict(n_estimators=3000, learning_rate=0.05, num_leaves=127, max_depth=-1,
+        base = dict(n_estimators=1500, learning_rate=0.1, num_leaves=127, max_depth=-1,
                     min_child_samples=10, subsample=0.8, subsample_freq=1,
                     colsample_bytree=0.8, reg_lambda=1.0, objective="multiclass",
                     num_class=n_classes, n_jobs=-1, random_state=RANDOM_STATE, verbose=-1)
@@ -70,7 +70,7 @@ class LightGBMModel:
         import lightgbm as lgb
         self.model.fit(X, y, sample_weight=w, eval_set=[(X_val, y_val)],
                        eval_sample_weight=[w_val],
-                       callbacks=[lgb.early_stopping(100, verbose=False), lgb.log_evaluation(200)])
+                       callbacks=[lgb.early_stopping(50, verbose=False), lgb.log_evaluation(50)])
         return self
 
     def predict_proba(self, X):
