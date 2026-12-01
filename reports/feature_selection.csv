@@ -1,0 +1,79 @@
+feature,status,reason
+Dst Port,selected,
+Protocol,selected,
+Flow Duration,selected,
+Tot Fwd Pkts,selected,
+Tot Bwd Pkts,selected,
+TotLen Fwd Pkts,selected,
+TotLen Bwd Pkts,selected,
+Fwd Pkt Len Max,selected,
+Fwd Pkt Len Min,selected,
+Fwd Pkt Len Mean,selected,
+Fwd Pkt Len Std,selected,
+Bwd Pkt Len Max,selected,
+Bwd Pkt Len Min,selected,
+Bwd Pkt Len Mean,selected,
+Bwd Pkt Len Std,selected,
+Flow Byts/s,selected,
+Flow Pkts/s,selected,
+Flow IAT Mean,selected,
+Flow IAT Std,selected,
+Flow IAT Max,selected,
+Flow IAT Min,selected,
+Fwd IAT Tot,selected,
+Fwd IAT Mean,selected,
+Fwd IAT Std,selected,
+Fwd IAT Min,selected,
+Bwd IAT Tot,selected,
+Bwd IAT Std,selected,
+Bwd IAT Min,selected,
+Fwd PSH Flags,selected,
+Fwd URG Flags,selected,
+Fwd Header Len,selected,
+Bwd Header Len,selected,
+Bwd Pkts/s,selected,
+Pkt Len Max,selected,
+Pkt Len Mean,selected,
+Pkt Len Std,selected,
+FIN Flag Cnt,selected,
+RST Flag Cnt,selected,
+PSH Flag Cnt,selected,
+ACK Flag Cnt,selected,
+URG Flag Cnt,selected,
+Down/Up Ratio,selected,
+Init Fwd Win Byts,selected,
+Init Bwd Win Byts,selected,
+Fwd Act Data Pkts,selected,
+Fwd Seg Size Min,selected,
+Active Mean,selected,
+Active Std,selected,
+Idle Mean,selected,
+Idle Std,selected,
+Bwd PSH Flags,dropped,constant
+Bwd URG Flags,dropped,constant
+Fwd Byts/b Avg,dropped,constant
+Fwd Pkts/b Avg,dropped,constant
+Fwd Blk Rate Avg,dropped,constant
+Bwd Byts/b Avg,dropped,constant
+Bwd Pkts/b Avg,dropped,constant
+Bwd Blk Rate Avg,dropped,constant
+Subflow Fwd Pkts,dropped,redundant with 'Tot Fwd Pkts' (rho=1.000)
+Subflow Bwd Pkts,dropped,redundant with 'Tot Bwd Pkts' (rho=1.000)
+Subflow Fwd Byts,dropped,redundant with 'TotLen Fwd Pkts' (rho=1.000)
+Subflow Bwd Byts,dropped,redundant with 'TotLen Bwd Pkts' (rho=1.000)
+Pkt Len Min,dropped,redundant with 'Fwd Pkt Len Min' (rho=0.994)
+Fwd Seg Size Avg,dropped,redundant with 'Fwd Pkt Len Mean' (rho=1.000)
+Bwd Seg Size Avg,dropped,redundant with 'Bwd Pkt Len Mean' (rho=1.000)
+Fwd Pkts/s,dropped,redundant with 'Flow Pkts/s' (rho=0.997)
+Fwd IAT Max,dropped,redundant with 'Fwd IAT Tot' (rho=0.993)
+Bwd IAT Mean,dropped,redundant with 'Bwd IAT Tot' (rho=0.994)
+Bwd IAT Max,dropped,redundant with 'Bwd IAT Tot' (rho=0.995)
+SYN Flag Cnt,dropped,redundant with 'Fwd PSH Flags' (rho=1.000)
+CWE Flag Count,dropped,redundant with 'Fwd URG Flags' (rho=1.000)
+Pkt Size Avg,dropped,redundant with 'Pkt Len Mean' (rho=0.993)
+Pkt Len Var,dropped,redundant with 'Pkt Len Std' (rho=1.000)
+ECE Flag Cnt,dropped,redundant with 'RST Flag Cnt' (rho=1.000)
+Active Max,dropped,redundant with 'Active Mean' (rho=1.000)
+Active Min,dropped,redundant with 'Active Mean' (rho=0.999)
+Idle Max,dropped,redundant with 'Idle Mean' (rho=1.000)
+Idle Min,dropped,redundant with 'Idle Mean' (rho=0.999)

@@ -1,0 +1,9 @@
+label,conflicting_flows,share_of_class
+Benign,917291,0.0848
+FTP-BruteForce,192049,1.0
+DoS attacks-SlowHTTPTest,135534,1.0
+Infilteration,36995,0.2851
+SSH-Bruteforce,30,0.0002
+Brute Force -Web,17,0.0352
+SQL Injection,8,0.1176
+Brute Force -XSS,2,0.0113

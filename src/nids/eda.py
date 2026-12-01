@@ -53,8 +53,10 @@ def run_eda(sample: int = 300_000) -> None:
 
     # 4) mutual information on a class-stratified sample
     per_class = max(1, sample // df[LABEL_COL].nunique())
-    s = df.groupby(LABEL_COL, group_keys=False).apply(
-        lambda g: g.sample(n=min(len(g), per_class), random_state=RANDOM_STATE))
+    rng = np.random.default_rng(RANDOM_STATE)
+    idx = np.concatenate([rng.permutation(ix)[:per_class]
+                          for ix in df.groupby(LABEL_COL).indices.values()])
+    s = df.iloc[np.sort(idx)]
     Xs = pipe.transform(s.drop(columns=[LABEL_COL, WEIGHT_COL]))
     mi = mutual_info_classif(Xs, s[LABEL_COL].to_numpy(), random_state=RANDOM_STATE)
     mi = pd.Series(mi, index=pipe.selected_).sort_values(ascending=False)
