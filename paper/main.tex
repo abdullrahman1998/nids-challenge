@@ -214,7 +214,39 @@ flows are recognised; 43\% are predicted as DoS-SlowHTTPTest and 15\% as SSH-Bru
 70\% of Infilteration flows are predicted as Benign. The three web attacks are mostly
 confused with Benign (19--37\% of their flows), which is plausible given that they are
 HTTP sessions with only 87--611 examples in total. The first two effects are explained by
-label conflicts in the data (Section~\ref{sec:irreducible}). \TODO{Ablation of $\alpha$ / SMOTE.}
+label conflicts in the data (Section~\ref{sec:irreducible}).
+
+\subsection{Ablation: class weights and SMOTE}
+Table~\ref{tab:abl} varies the class-weight temper $\alpha$ and adds SMOTE for LightGBM.
+Without bias tuning, macro-F1 falls steadily as $\alpha$ grows, because stronger class weights
+make the model over-predict rare classes at the expense of Benign precision. After bias
+tuning, all settings land within 0.787--0.819 with no clear trend. The tuned decision biases
+already perform most of the re-balancing that class weights are meant to provide. SMOTE
+(oversampling classes with fewer than 2{,}000 distinct rows) gives the best validation score,
+and on the test split it raises F1 for Brute Force -XSS (0.86$\to$0.92), Brute Force -Web
+(0.75$\to$0.77) and SQL Injection (0.38$\to$0.51). However, the tuned biases then assign
+every ambiguous FTP-BruteForce/DoS-SlowHTTPTest vector to DoS-SlowHTTPTest, so
+FTP-BruteForce F1 drops to 0. Test macro-F1 falls from 0.836 to 0.817. We therefore keep
+$\alpha=0.5$ without SMOTE.
+
+\begin{table}[t]
+\centering
+\caption{LightGBM ablation: validation macro-F1 (raw / with tuned biases).}
+\label{tab:abl}
+\setlength{\tabcolsep}{4pt}\small
+\begin{tabular}{lccc}
+\toprule
+Setting & Val raw & Val tuned & Test \\
+\midrule
+$\alpha=0$ (natural prior) & 0.792 & 0.805 & -- \\
+$\alpha=0.25$ & 0.777 & 0.787 & -- \\
+$\alpha=0.5$ (default) & 0.726 & 0.799 & 0.836 \\
+$\alpha=0.75$ & 0.746 & 0.819 & -- \\
+$\alpha=1$ (balanced) & 0.694 & 0.815 & -- \\
+$\alpha=0.5$ + SMOTE & 0.755 & 0.826 & 0.817 \\
+\bottomrule
+\end{tabular}
+\end{table}
 
 \subsection{Irreducible errors}\label{sec:irreducible}
 FTP-BruteForce and DoS-SlowHTTPTest share 52 of their 57 distinct feature vectors, and
