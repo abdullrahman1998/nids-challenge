@@ -87,7 +87,8 @@ def cmd_predict(a):
 
 def cmd_score(a):
     from nids.evaluate import evaluate
-    evaluate(a.tag, df=_read_csv(a.input), plots=True)
+    # separate output name so scoring an arbitrary CSV never overwrites the test-split metrics
+    evaluate(a.tag, df=_read_csv(a.input), plots=True, name=f"{a.tag}_{Path(a.input).stem}")
 
 
 def cmd_dashboard(a):

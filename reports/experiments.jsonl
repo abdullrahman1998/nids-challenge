@@ -2,3 +2,5 @@
 {"kind": "lgbm", "alpha": 0.5, "smote_min": 0, "params": {}, "val_macro_f1_raw": 0.7263964642877327, "val_macro_f1": 0.7992832733336311, "train_seconds": 525.0319073200226, "n_features": 49, "tag": "lgbm", "timestamp": "2026-11-30T22:30:07"}
 {"kind": "rf", "alpha": 0.5, "smote_min": 0, "params": {}, "val_macro_f1_raw": 0.7337343936676702, "val_macro_f1": 0.8024060481573787, "train_seconds": 389.3365914821625, "n_features": 49, "tag": "rf", "timestamp": "2026-11-30T22:48:06"}
 {"kind": "mlp", "alpha": 0.5, "smote_min": 0, "params": {}, "val_macro_f1_raw": 0.6268909739158918, "val_macro_f1": 0.684249005967256, "train_seconds": 2509.8067004680634, "n_features": 49, "tag": "mlp", "timestamp": "2026-11-30T23:36:42"}
+{"kind": "xgb", "alpha": 0.5, "smote_min": 0, "params": {}, "val_macro_f1_raw": 0.7823712742995104, "val_macro_f1": 0.8261886134149201, "train_seconds": 1571.4304971694946, "n_features": 49, "tag": "xgb", "timestamp": "2026-12-01T00:49:09"}
+{"kind": "ensemble", "members": ["rf", "lgbm", "xgb"], "weights": [1, 2, 2], "val_macro_f1": 0.8320619307672458, "tag": "ensemble", "timestamp": "2026-12-01T02:11:24"}

@@ -157,20 +157,20 @@ with tab_report:
                  color_discrete_map=SEV_COLOR, category_orders={"Severity": SEV_ORDER},
                  title="Flows per predicted class (log scale)")
     fig.update_layout(yaxis={"categoryorder": "total ascending"}, height=420)
-    g1.plotly_chart(fig, use_container_width=True)
+    g1.plotly_chart(fig, width="stretch")
 
     fig = px.histogram(rep, x="Threat Score", nbins=50, log_y=True, color="Severity",
                        color_discrete_map=SEV_COLOR, category_orders={"Severity": SEV_ORDER},
                        title="Threat score distribution (log count)")
     fig.update_layout(height=420)
-    g2.plotly_chart(fig, use_container_width=True)
+    g2.plotly_chart(fig, width="stretch")
 
     if "Dst Port" in rep.columns and n_mal:
         ports = (rep[malicious].groupby(["Dst Port", "Predicted"]).size().reset_index(name="Flows")
                  .sort_values("Flows", ascending=False).head(20))
         fig = px.bar(ports, x="Dst Port", y="Flows", color="Predicted", title="Most targeted destination ports")
         fig.update_xaxes(type="category")
-        st.plotly_chart(fig, use_container_width=True)
+        st.plotly_chart(fig, width="stretch")
 
     # ---- malicious flow table
     st.subheader("Malicious flows")
@@ -184,7 +184,7 @@ with tab_report:
 
     view = alerts.head(5000)
     st.dataframe(view.style.apply(_hl, axis=1) if len(view) <= 2000 else view,
-                 use_container_width=True, height=420, hide_index=True)
+                 width="stretch", height=420, hide_index=True)
     st.download_button("⬇️ Download full threat report (CSV)", rep.to_csv(index=False).encode(),
                        file_name=f"threat_report_{Path(name).stem}.csv", mime="text/csv")
 
@@ -205,7 +205,7 @@ with tab_report:
                                    text=cm, texttemplate="%{text}", hovertemplate="true %{y}<br>pred %{x}<br>%{z:.3f}<extra></extra>"))
         fig.update_layout(title="Confusion matrix (row-normalised colour, counts as text)",
                           xaxis_title="Predicted", yaxis_title="True", height=600, yaxis_autorange="reversed")
-        st.plotly_chart(fig, use_container_width=True)
+        st.plotly_chart(fig, width="stretch")
 
 with tab_model:
     st.subheader(f"Model: {model_path.stem}")
@@ -220,7 +220,7 @@ with tab_model:
         c[3].metric("False-positive rate", f"{m['binary']['false_positive_rate']:.5f}")
         st.dataframe(pd.DataFrame(m["per_class"]).T.style.format(
             {"precision": "{:.4f}", "recall": "{:.4f}", "f1": "{:.4f}", "support": "{:,.0f}"}),
-            use_container_width=True)
+            width="stretch")
     figs = REPORTS_DIR / "figures"
     for fname, cap in [(f"cm_{model_path.stem}.png", "Confusion matrix (test split)"),
                        (f"roc_{model_path.stem}.png", "ROC curves (test split)"),

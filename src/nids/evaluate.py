@@ -97,22 +97,26 @@ def plot_roc(y, proba, classes, labels, path, title):
     return aucs
 
 
-def evaluate(tag: str, df: pd.DataFrame | None = None, plots: bool = True) -> dict:
+def evaluate(tag: str, df: pd.DataFrame | None = None, plots: bool = True,
+             name: str | None = None) -> dict:
+    """Evaluate ``models/<tag>.joblib``; outputs are written under ``name`` (default: tag)."""
+    name = name or tag
+    split = "test" if df is None else name
     bundle = NIDSBundle.load(MODELS_DIR / f"{tag}.joblib")
     df = load_test() if df is None else df
     res = evaluate_frame(bundle, df)
     FIGURES_DIR.mkdir(parents=True, exist_ok=True)
     if plots:
-        plot_confusion(res["_y"], res["_pred"], res["_labels"], FIGURES_DIR / f"cm_{tag}.png",
-                       f"{tag} - normalised confusion matrix (test)")
+        plot_confusion(res["_y"], res["_pred"], res["_labels"], FIGURES_DIR / f"cm_{name}.png",
+                       f"{tag} - normalised confusion matrix ({split})")
         res["roc_auc_per_class"] = plot_roc(res["_y"], res["_proba"], bundle.classes, res["_labels"],
-                                            FIGURES_DIR / f"roc_{tag}.png", f"{tag} - one-vs-rest ROC (test)")
+                                            FIGURES_DIR / f"roc_{name}.png", f"{tag} - one-vs-rest ROC ({split})")
     print(classification_report(res["_y"], res["_pred"], labels=res["_labels"], digits=4, zero_division=0,
                                 sample_weight=res["_sw"]))
     out = {k: v for k, v in res.items() if not k.startswith("_")}
     out["model"] = bundle.meta
     out["model"].pop("features", None)
-    (REPORTS_DIR / f"metrics_{tag}.json").write_text(json.dumps(out, indent=2, default=float))
-    print(f"[test] {tag}: macro-F1={out['macro_f1']:.4f}  binary DR={out['binary']['detection_rate']:.4f} "
+    (REPORTS_DIR / f"metrics_{name}.json").write_text(json.dumps(out, indent=2, default=float))
+    print(f"[{split}] {tag}: macro-F1={out['macro_f1']:.4f}  binary DR={out['binary']['detection_rate']:.4f} "
           f"FPR={out['binary']['false_positive_rate']:.5f}")
     return out

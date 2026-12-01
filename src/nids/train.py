@@ -22,7 +22,7 @@ import numpy as np
 import pandas as pd
 
 from .bundle import NIDSBundle
-from .config import LABEL_COL, LABELS, MODELS_DIR, RANDOM_STATE, REPORTS_DIR
+from .config import FIGURES_DIR, LABEL_COL, LABELS, MODELS_DIR, RANDOM_STATE, REPORTS_DIR
 from .dataset import WEIGHT_COL, load_train
 from .features import FeaturePipeline
 from .models import EnsembleModel, LightGBMModel, MLPModel, RandomForestModel, XGBoostModel
@@ -195,12 +195,22 @@ def train_ensemble(member_tags: list[str], prepared=None, tag: str = "ensemble")
     n = len(classes)
     members = [NIDSBundle.load(MODELS_DIR / f"{t}.joblib") for t in member_tags]
     probas = [np.load(MODELS_DIR / f"{t}_valproba.npy") for t in member_tags]
+    import math
+
+    def blend(wts):
+        return sum(wt * pr for wt, pr in zip(wts, probas) if wt) / sum(wts)
+
+    # Stage 1: rank every distinct weight vector by its bias-free val score
+    # (cheap), skipping scaled duplicates such as (2,2,2) == (1,1,1).
+    cands = [w for w in itertools.product([0, 1, 2, 3], repeat=len(members))
+             if sum(w) and math.gcd(*w) == 1]
+    raw = sorted(((macro_f1(d["y_va"], blend(w).argmax(1), d["w_va"], n), w) for w in cands),
+                 reverse=True)
+    # Stage 2: expensive per-class bias tuning only for the best few.
     best = (-1, None, None)
-    for wts in itertools.product([0, 1, 2, 3], repeat=len(members)):
-        if sum(wts) == 0:
-            continue
-        p = sum(wt * pr for wt, pr in zip(wts, probas)) / sum(wts)
-        b, _, f = tune_bias(p, d["y_va"], d["w_va"], n, rounds=2)
+    for _, wts in raw[:6]:
+        b, _, f = tune_bias(blend(wts), d["y_va"], d["w_va"], n, rounds=2)
+        print(f"  weights={wts} tuned macro-F1={f:.4f}", flush=True)
         if f > best[0]:
             best = (f, wts, b)
     f, wts, b = best
@@ -230,4 +240,10 @@ def promote(tag: str, to: str = "best") -> None:
     tmp = MODELS_DIR / f"{to}.joblib.tmp"
     shutil.copyfile(src, tmp)
     tmp.replace(MODELS_DIR / f"{to}.joblib")
+    # carry the test-split metrics and figures along, for the dashboard's model card
+    for a, b in [(REPORTS_DIR / f"metrics_{tag}.json", REPORTS_DIR / f"metrics_{to}.json"),
+                 (FIGURES_DIR / f"cm_{tag}.png", FIGURES_DIR / f"cm_{to}.png"),
+                 (FIGURES_DIR / f"roc_{tag}.png", FIGURES_DIR / f"roc_{to}.png")]:
+        if a.exists():
+            shutil.copyfile(a, b)
     print(f"[promote] {src.name} -> {to}.joblib")
