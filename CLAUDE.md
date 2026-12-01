@@ -24,12 +24,21 @@ Windows 11, 7.6 GB RAM, 12 logical cores, no GPU, ~140 GB free on C:.
 
 ## Status / progress log
 - [x] Project scaffolding, git init, venv, config, downloader
-- [ ] Download all 10 days (log: `data/download.log`)
-- [ ] Phase 1: chunked cleaning → parquet, EDA, feature selection, imbalance handling
-- [ ] Phase 2: baseline (RF/XGB/LightGBM), advanced (MLP), tuning, evaluation (macro F1)
-- [ ] Phase 3: Streamlit dashboard (CSV upload → Threat Report)
-- [ ] main.py CLI, README, tests
-- [ ] Paper (IEEE, 4 pages)
+- [x] Download all 10 days → `data/raw/` (7 GB)
+- [x] Phase 1: cleaning → `data/processed/*.parquet`; `train.parquet` (2.1M unique rows w/ weights) + `test.parquet` (1.8M); EDA in `reports/`
+- [~] Phase 2: first full runs of lgbm/xgb/rf/mlp (logs: `reports/logs/`, experiment log `reports/experiments.jsonl`). Next: alpha/SMOTE ablation, ensemble, promote best → `models/best.joblib`
+- [x] Phase 3: Streamlit dashboard written (`app/dashboard.py`, sample `app/sample_flows.csv`) — needs a trained `best.joblib` to run
+- [x] main.py CLI, README (results section pending), tests (9 passing: `pytest -q`)
+- [ ] Final retrain on train+test for leaderboard submission (optional, decide after ablation)
+- [ ] Paper (IEEE, 4 pages) — verify every citation with web search before using it
 
 ## Notes / decisions
 - Thuesday-20-02 file (4 GB) has extra identifier columns (Flow ID, Src/Dst IP, Src Port) → dropped.
+- Data parsing via pyarrow (16x faster than pandas). Windows: open text files with encoding="utf-8".
+- Split train/test by feature-vector hash (no duplicate leakage); val split also by hash (group split).
+- Train rows deduplicated with multiplicity weights `_w`; test keeps all attacks + 50% Benign (`_w`=2).
+- Class weights tempered: w = _w * W_c^-alpha (alpha tuned). Per-class log-prob biases tuned on val for macro-F1.
+- FTP-BruteForce ≡ DoS-SlowHTTPTest (99.99% identical vectors, 57 vectors total; per-vector label ratio varies → best achievable F1 sum ≈ 1.41).
+- 28.5% of Infilteration flows share feature vectors with Benign → inherent ceiling.
+- Web attacks are tiny (611/230/87 flows total).
+- Git identity set repo-locally (user.name abdullrahman1998).
