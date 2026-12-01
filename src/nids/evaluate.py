@@ -26,31 +26,38 @@ from .dataset import load_test  # noqa: E402
 def evaluate_frame(bundle: NIDSBundle, df: pd.DataFrame) -> dict:
     """Score a labelled frame (raw or cleaned). Unknown labels are ignored."""
     y_true = df[LABEL_COL].astype(str).str.strip().to_numpy()
-    pred, proba = bundle.predict(df)
+    # optional row weights (our test split down-samples Benign by 2 and stores _w=2)
+    sw = df["_w"].to_numpy(dtype=np.float64) if "_w" in df.columns else None
+    pred, proba = bundle.predict(df.drop(columns=["_w"], errors="ignore"))
     classes = bundle.classes
     labels_present = [c for c in classes if c in set(y_true)]
-    macro = f1_score(y_true, pred, labels=labels_present, average="macro", zero_division=0)
-    weighted = f1_score(y_true, pred, labels=labels_present, average="weighted", zero_division=0)
-    p, r, f, s = precision_recall_fscore_support(y_true, pred, labels=labels_present, zero_division=0)
-    per_class = {c: dict(precision=float(p[i]), recall=float(r[i]), f1=float(f[i]), support=int(s[i]))
+    macro = f1_score(y_true, pred, labels=labels_present, average="macro", zero_division=0, sample_weight=sw)
+    weighted = f1_score(y_true, pred, labels=labels_present, average="weighted", zero_division=0,
+                        sample_weight=sw)
+    p, r, f, _ = precision_recall_fscore_support(y_true, pred, labels=labels_present, zero_division=0,
+                                                 sample_weight=sw)
+    s = pd.Series(y_true).value_counts()
+    per_class = {c: dict(precision=float(p[i]), recall=float(r[i]), f1=float(f[i]), support=int(s.get(c, 0)))
                  for i, c in enumerate(labels_present)}
 
     # SOC view: attack vs benign
     is_attack = y_true != BENIGN
     pred_attack = pred != BENIGN
-    tp = int((is_attack & pred_attack).sum()); fp = int((~is_attack & pred_attack).sum())
-    fn = int((is_attack & ~pred_attack).sum()); tn = int((~is_attack & ~pred_attack).sum())
+    wt = np.ones(len(y_true)) if sw is None else sw
+    tp = float(wt[is_attack & pred_attack].sum()); fp = float(wt[~is_attack & pred_attack].sum())
+    fn = float(wt[is_attack & ~pred_attack].sum()); tn = float(wt[~is_attack & ~pred_attack].sum())
     score = bundle.threat_score(proba)
     binary = dict(
         detection_rate=tp / max(tp + fn, 1), false_positive_rate=fp / max(fp + tn, 1),
         precision=tp / max(tp + fp, 1), f1=2 * tp / max(2 * tp + fp + fn, 1),
-        roc_auc=float(roc_auc_score(is_attack, score)) if 0 < is_attack.sum() < len(is_attack) else None,
+        roc_auc=(float(roc_auc_score(is_attack, score, sample_weight=sw))
+                 if 0 < is_attack.sum() < len(is_attack) else None),
         tp=tp, fp=fp, fn=fn, tn=tn,
     )
     return dict(macro_f1=float(macro), weighted_f1=float(weighted),
-                accuracy=float((pred == y_true).mean()), n=int(len(y_true)),
-                per_class=per_class, binary=binary,
-                _y=y_true, _pred=pred, _proba=proba, _labels=labels_present)
+                accuracy=float(np.average(pred == y_true, weights=sw)), n=int(len(y_true)),
+                weighted_rows=sw is not None, per_class=per_class, binary=binary,
+                _y=y_true, _pred=pred, _proba=proba, _labels=labels_present, _sw=sw)
 
 
 def plot_confusion(y, pred, labels, path, title):
@@ -100,7 +107,8 @@ def evaluate(tag: str, df: pd.DataFrame | None = None, plots: bool = True) -> di
                        f"{tag} - normalised confusion matrix (test)")
         res["roc_auc_per_class"] = plot_roc(res["_y"], res["_proba"], bundle.classes, res["_labels"],
                                             FIGURES_DIR / f"roc_{tag}.png", f"{tag} - one-vs-rest ROC (test)")
-    print(classification_report(res["_y"], res["_pred"], labels=res["_labels"], digits=4, zero_division=0))
+    print(classification_report(res["_y"], res["_pred"], labels=res["_labels"], digits=4, zero_division=0,
+                                sample_weight=res["_sw"]))
     out = {k: v for k, v in res.items() if not k.startswith("_")}
     out["model"] = bundle.meta
     out["model"].pop("features", None)

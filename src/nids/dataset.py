@@ -4,8 +4,9 @@ Design choices (documented in the paper):
   * **Leakage-safe split.** Each row is assigned to train/test by a hash of its
     feature values, so exact duplicate flows (very common in DoS days) can never
     straddle the split and inflate test scores.
-  * **Natural test distribution.** The test split keeps the original class
-    proportions (only uniformly subsampled), mimicking an unseen day of traffic.
+  * **Natural test distribution.** The test split keeps every attack flow and half
+    of the Benign flows; Benign rows carry weight 2 so weighted metrics reflect the
+    original class proportions (an unseen sample of real traffic).
   * **Bounded train set.** Benign is uniformly subsampled to a target size and
     each attack class is capped, keeping the train matrix within ~1 GB of RAM.
     Remaining imbalance is handled at model level (class weights / SMOTE).
@@ -31,7 +32,7 @@ STATS_PATH = PROCESSED_DIR / "dataset_stats.json"
 WEIGHT_COL = "_w"  # estimated number of real flows a unique train row represents
 
 TEST_HASH_FRAC = 0.20      # share of hash space reserved for the test split
-TEST_KEEP_FRAC = 0.40      # uniform subsample of the test split (memory)
+TEST_BENIGN_KEEP = 0.50    # Benign subsample within the test split (memory); attacks kept 100%
 BENIGN_TRAIN_TARGET = 1_500_000
 ATTACK_TRAIN_CAP = 300_000
 
@@ -81,11 +82,14 @@ def build(seed: int = RANDOM_STATE) -> dict:
             is_test = (h % 10_000) < TEST_HASH_FRAC * 10_000
             u = rng.random(len(df))
 
-            test_mask = is_test & (u < TEST_KEEP_FRAC)
+            is_benign = (df[LABEL_COL] == "Benign").to_numpy()
+            test_mask = is_test & (~is_benign | (u < TEST_BENIGN_KEEP))
             p_keep = df[LABEL_COL].map(keep_p).to_numpy()
             train_mask = ~is_test & (u < p_keep)
 
-            test_parts.append(df[test_mask])
+            te = df[test_mask].copy()
+            te[WEIGHT_COL] = np.where(is_benign[test_mask], 1.0 / TEST_BENIGN_KEEP, 1.0).astype("float32")
+            test_parts.append(te)
             tr = df[train_mask].copy()
             tr["_h"] = h[train_mask]
             train_parts.append(tr)
@@ -118,7 +122,7 @@ def build(seed: int = RANDOM_STATE) -> dict:
         "test_counts": test[LABEL_COL].value_counts().to_dict(),
         "train_duplicates_removed": int(n_before - len(train)),
         "params": {
-            "test_hash_frac": TEST_HASH_FRAC, "test_keep_frac": TEST_KEEP_FRAC,
+            "test_hash_frac": TEST_HASH_FRAC, "test_benign_keep": TEST_BENIGN_KEEP,
             "benign_train_target": BENIGN_TRAIN_TARGET, "attack_train_cap": ATTACK_TRAIN_CAP,
             "seed": seed,
         },

@@ -19,7 +19,6 @@ import time
 
 import numpy as np
 import pandas as pd
-from sklearn.metrics import f1_score
 
 from .bundle import NIDSBundle
 from .config import LABEL_COL, LABELS, MODELS_DIR, RANDOM_STATE, REPORTS_DIR
@@ -103,8 +102,16 @@ def prepare(seed: int = RANDOM_STATE):
 
 # -------------------------------------------------------------- bias tuning
 def macro_f1(y, pred, w, n_classes):
-    return f1_score(y, pred, average="macro", sample_weight=w, labels=np.arange(n_classes),
-                    zero_division=0)
+    """Weighted macro-F1 over classes present in ``y`` (fast numpy version)."""
+    w = np.ones(len(y)) if w is None else np.asarray(w, dtype=np.float64)
+    cm = np.bincount(y * n_classes + pred, weights=w, minlength=n_classes * n_classes)
+    cm = cm.reshape(n_classes, n_classes)
+    tp = np.diag(cm)
+    support, predicted = cm.sum(1), cm.sum(0)
+    denom = support + predicted
+    f1 = np.divide(2 * tp, denom, out=np.zeros_like(tp), where=denom > 0)
+    present = support > 0
+    return float(f1[present].mean())
 
 
 def tune_bias(proba, y, w, n_classes, grid=np.linspace(-4, 4, 33), rounds: int = 3):
