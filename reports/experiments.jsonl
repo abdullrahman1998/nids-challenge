@@ -4,3 +4,5 @@
 {"kind": "mlp", "alpha": 0.5, "smote_min": 0, "params": {}, "val_macro_f1_raw": 0.6268909739158918, "val_macro_f1": 0.684249005967256, "train_seconds": 2509.8067004680634, "n_features": 49, "tag": "mlp", "timestamp": "2026-11-30T23:36:42"}
 {"kind": "xgb", "alpha": 0.5, "smote_min": 0, "params": {}, "val_macro_f1_raw": 0.7823712742995104, "val_macro_f1": 0.8261886134149201, "train_seconds": 1571.4304971694946, "n_features": 49, "tag": "xgb", "timestamp": "2026-12-01T00:49:09"}
 {"kind": "ensemble", "members": ["rf", "lgbm", "xgb"], "weights": [1, 2, 2], "val_macro_f1": 0.8320619307672458, "tag": "ensemble", "timestamp": "2026-12-01T02:11:24"}
+{"kind": "mlp", "alpha": 0.5, "smote_min": 0, "params": {}, "val_macro_f1_raw": 0.7355806399503005, "val_macro_f1": 0.7865940077886133, "train_seconds": 3908.8779995441437, "n_features": 49, "tag": "mlp", "timestamp": "2026-12-01T03:27:56"}
+{"kind": "ensemble", "members": ["rf", "lgbm", "xgb", "mlp"], "weights": [1, 1, 2, 0], "val_macro_f1": 0.8284159681895644, "tag": "ensemble4", "timestamp": "2026-12-01T03:43:30"}

@@ -1,1 +1,6 @@
 started chain2 2026-12-01T02:22:19
+train_mlp exit 0 2026-12-01T03:27:58
+eval_mlp exit 0 2026-12-01T03:34:41
+train_ensemble4 exit 0 2026-12-01T03:43:32
+eval_ensemble4 exit 0 2026-12-01T03:52:04
+DONE 2026-12-01T03:52:04

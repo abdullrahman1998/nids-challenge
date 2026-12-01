@@ -117,7 +117,8 @@ class MLPModel:
 
     def fit(self, X, y, w, X_val=None, y_val=None, w_val=None):
         import torch
-        from sklearn.metrics import f1_score
+
+        from .train import macro_f1
         if self.threads:
             torch.set_num_threads(self.threads)
         torch.manual_seed(RANDOM_STATE)
@@ -149,7 +150,7 @@ class MLPModel:
                 sched.step()
                 total += loss.item() * len(idx)
             pred = self._predict_tensor(net, Xv).argmax(1)
-            f1 = f1_score(y_val, pred, average="macro", sample_weight=w_val)
+            f1 = macro_f1(np.asarray(y_val), pred, w_val, self.n_classes)
             print(f"  epoch {epoch+1:02d} loss {total/len(Xs):.4f} val-macroF1 {f1:.4f} "
                   f"({time.time()-t0:.0f}s)", flush=True)
             if f1 > best + 1e-4:

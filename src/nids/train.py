@@ -122,20 +122,34 @@ def macro_f1(y, pred, w, n_classes):
 
 
 def tune_bias(proba, y, w, n_classes, grid=np.linspace(-4, 4, 33), rounds: int = 3):
-    """Coordinate ascent on per-class log-probability offsets (val macro-F1)."""
+    """Coordinate ascent on per-class log-probability offsets (val macro-F1).
+
+    For class ``c`` only the comparison "score_c vs best other class" changes, so the
+    best other class is computed once per coordinate step and every grid value is
+    evaluated with a cheap ``where`` instead of a full arg-max (same result, ~10x faster).
+    """
     logp = np.log(np.clip(proba, 1e-12, 1.0))
+    y = np.asarray(y)
     b = np.zeros(n_classes)
     best = macro_f1(y, (logp + b).argmax(1), w, n_classes)
     base = best
+    cols = np.arange(n_classes)
     for _ in range(rounds):
         improved = False
         for c in range(n_classes):
+            s = logp + b
+            others = s[:, cols != c]
+            j = others.argmax(1)
+            m = others[np.arange(len(s)), j]
+            other_idx = np.where(j >= c, j + 1, j)  # map back to class ids
+            lc = logp[:, c]
             for g in grid:
-                trial = b.copy()
-                trial[c] = g
-                f = macro_f1(y, (logp + trial).argmax(1), w, n_classes)
+                sc = lc + g
+                pred = np.where((sc > m) | ((sc == m) & (c < other_idx)), c, other_idx)
+                f = macro_f1(y, pred, w, n_classes)
                 if f > best + 1e-5:
-                    best, b, improved = f, trial, True
+                    best, improved = f, True
+                    b = b.copy(); b[c] = g
         if not improved:
             break
     return b, base, best
@@ -170,6 +184,8 @@ def train_one(kind: str, alpha: float = 0.5, smote_min: int = 0, params: dict | 
     w_va = w_va / w_va.mean()
 
     print(f"[train] {kind} alpha={alpha} smote_min={smote_min} rows={len(y):,} feats={X.shape[1]}")
+    if kind == "mlp":  # the MLP early-stops on val macro-F1: use the natural-distribution weights
+        w_va = d["w_va"]
     model = build_model(kind, n, pipe, params).fit(X, y, w, d["X_va"], d["y_va"], w_va)
     proba = model.predict_proba(d["X_va"])
     bias, f1_raw, f1_tuned = tune_bias(proba, d["y_va"], d["w_va"], n)
@@ -191,28 +207,25 @@ def train_one(kind: str, alpha: float = 0.5, smote_min: int = 0, params: dict | 
 def train_ensemble(member_tags: list[str], prepared=None, tag: str = "ensemble"):
     """Soft-vote ensemble; member weights grid-searched on validation macro-F1."""
     import itertools
+    import math
     pipe, classes, d = prepared or prepare()
     n = len(classes)
     members = [NIDSBundle.load(MODELS_DIR / f"{t}.joblib") for t in member_tags]
     probas = [np.load(MODELS_DIR / f"{t}_valproba.npy") for t in member_tags]
-    import math
 
     def blend(wts):
         return sum(wt * pr for wt, pr in zip(wts, probas) if wt) / sum(wts)
 
-    # Stage 1: rank every distinct weight vector by its bias-free val score
-    # (cheap), skipping scaled duplicates such as (2,2,2) == (1,1,1).
+    # Every distinct weight vector (scaled duplicates such as (2,2,2) == (1,1,1) skipped),
+    # each with its own per-class bias tuning.
     cands = [w for w in itertools.product([0, 1, 2, 3], repeat=len(members))
              if sum(w) and math.gcd(*w) == 1]
-    raw = sorted(((macro_f1(d["y_va"], blend(w).argmax(1), d["w_va"], n), w) for w in cands),
-                 reverse=True)
-    # Stage 2: expensive per-class bias tuning only for the best few.
     best = (-1, None, None)
-    for _, wts in raw[:6]:
+    for wts in cands:
         b, _, f = tune_bias(blend(wts), d["y_va"], d["w_va"], n, rounds=2)
-        print(f"  weights={wts} tuned macro-F1={f:.4f}", flush=True)
         if f > best[0]:
             best = (f, wts, b)
+            print(f"  weights={wts} tuned macro-F1={f:.4f}", flush=True)
     f, wts, b = best
     print(f"[val] ensemble weights={dict(zip(member_tags, wts))} macro-F1={f:.4f}")
     keep = [(m.model, wt) for m, wt in zip(members, wts) if wt > 0]

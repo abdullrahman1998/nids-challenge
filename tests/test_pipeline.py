@@ -113,3 +113,35 @@ def test_bundle_end_to_end(tmp_path, kind):
     assert np.allclose(proba.sum(1), 1, atol=1e-4)
     if kind == "lgbm":
         assert (labels == clean["Label"].to_numpy()).mean() > 0.9
+
+
+def _tune_bias_reference(proba, y, w, n, grid=np.linspace(-4, 4, 33), rounds=3):
+    """Straightforward (slow) coordinate ascent, used to check the fast version."""
+    from nids.train import macro_f1
+    logp = np.log(np.clip(proba, 1e-12, 1.0))
+    b = np.zeros(n)
+    best = macro_f1(y, (logp + b).argmax(1), w, n)
+    for _ in range(rounds):
+        improved = False
+        for c in range(n):
+            for g in grid:
+                t = b.copy(); t[c] = g
+                f = macro_f1(y, (logp + t).argmax(1), w, n)
+                if f > best + 1e-5:
+                    best, b, improved = f, t, True
+        if not improved:
+            break
+    return b, best
+
+
+def test_tune_bias_matches_reference():
+    from nids.train import tune_bias
+    rng = np.random.default_rng(0)
+    n, N = 6, 3000
+    y = rng.choice(n, N, p=[0.6, 0.2, 0.1, 0.05, 0.03, 0.02])
+    logits = rng.normal(size=(N, n)) + 1.5 * np.eye(n)[y]
+    proba = np.exp(logits) / np.exp(logits).sum(1, keepdims=True)
+    w = rng.uniform(0.5, 2.0, N)
+    b_fast, _, f_fast = tune_bias(proba, y, w, n)
+    b_ref, f_ref = _tune_bias_reference(proba, y, w, n)
+    assert np.allclose(b_fast, b_ref) and abs(f_fast - f_ref) < 1e-12

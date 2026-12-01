@@ -1,14 +1,14 @@
 {
-  "macro_f1": 0.6992800771868183,
-  "weighted_f1": 0.979138270123642,
-  "accuracy": 0.9808668617491481,
+  "macro_f1": 0.7838168309041315,
+  "weighted_f1": 0.9851122462475366,
+  "accuracy": 0.9865704746813493,
   "n": 1824615,
   "weighted_rows": true,
   "per_class": {
     "Benign": {
-      "precision": 0.988041347039802,
-      "recall": 0.9901131702836836,
-      "f1": 0.9890761736980768,
+      "precision": 0.9905930375541973,
+      "recall": 0.9940706034898048,
+      "f1": 0.9923287737929265,
       "support": 1332682
     },
     "FTP-BruteForce": {
@@ -18,120 +18,120 @@
       "support": 1304
     },
     "SSH-Bruteforce": {
-      "precision": 0.880325559555486,
+      "precision": 0.9987569698476401,
       "recall": 1.0,
-      "f1": 0.9363544042485891,
+      "f1": 0.9993780984026013,
       "support": 28122
     },
     "DoS attacks-GoldenEye": {
-      "precision": 0.9636963696369637,
-      "recall": 0.988394584139265,
-      "f1": 0.9758892337073287,
+      "precision": 0.9991530550514217,
+      "recall": 0.9983075435203095,
+      "f1": 0.9987301203362158,
       "support": 8272
     },
     "DoS attacks-Slowloris": {
-      "precision": 0.709366901147723,
-      "recall": 0.9305488101019913,
-      "f1": 0.8050420168067227,
+      "precision": 0.9832775919732442,
+      "recall": 0.9995143273433705,
+      "f1": 0.9913294797687862,
       "support": 2059
     },
     "DoS attacks-Hulk": {
-      "precision": 0.9986484060695014,
-      "recall": 0.9973846007825106,
-      "f1": 0.9980161033314691,
+      "precision": 0.9998629183626125,
+      "recall": 0.9999789080708267,
+      "f1": 0.9999209098530505,
       "support": 94823
     },
     "DoS attacks-SlowHTTPTest": {
-      "precision": 0.7659686785148689,
+      "precision": 0.7671836446951005,
       "recall": 1.0,
-      "f1": 0.8674770825029893,
+      "f1": 0.8682557095841229,
       "support": 4353
     },
     "DDoS attacks-LOIC-HTTP": {
-      "precision": 0.9754680220245658,
-      "recall": 0.9961504857308454,
-      "f1": 0.9857007733822957,
+      "precision": 0.9853036506311839,
+      "recall": 0.9992906513032119,
+      "f1": 0.9922478622567525,
       "support": 115599
     },
     "DDOS attack-HOIC": {
-      "precision": 0.9774137042761463,
-      "recall": 0.9962750054264489,
-      "f1": 0.9867542320575324,
+      "precision": 0.9983841068867826,
+      "recall": 0.9993348223975802,
+      "f1": 0.9988592384191703,
       "support": 142819
     },
     "DDOS attack-LOIC-UDP": {
-      "precision": 0.7046413502109705,
-      "recall": 0.9970149253731343,
-      "f1": 0.8257107540173053,
+      "precision": 0.831858407079646,
+      "recall": 0.8417910447761194,
+      "f1": 0.8367952522255193,
       "support": 335
     },
     "Brute Force -Web": {
-      "precision": 1.0,
-      "recall": 0.1953125,
-      "f1": 0.32679738562091504,
+      "precision": 0.7746478873239436,
+      "recall": 0.4296875,
+      "f1": 0.5527638190954773,
       "support": 128
     },
     "Brute Force -XSS": {
-      "precision": 0.9259259259259259,
-      "recall": 0.4716981132075472,
-      "f1": 0.625,
+      "precision": 0.9,
+      "recall": 0.6792452830188679,
+      "f1": 0.7741935483870968,
       "support": 53
     },
     "SQL Injection": {
-      "precision": 0.0,
-      "recall": 0.0,
-      "f1": 0.0,
+      "precision": 1.0,
+      "recall": 0.3157894736842105,
+      "f1": 0.48,
       "support": 19
     },
     "Infilteration": {
-      "precision": 0.3097639484978541,
-      "recall": 0.1795007305623776,
-      "f1": 0.22729151494872754,
+      "precision": 0.3464581942987892,
+      "recall": 0.22594584512077595,
+      "f1": 0.2735158528553956,
       "support": 32167
     },
     "Bot": {
-      "precision": 0.9574842472181258,
-      "recall": 0.9233193277310925,
-      "f1": 0.9400914834803212,
+      "precision": 0.9985789031716298,
+      "recall": 0.9992889463477699,
+      "f1": 0.99893379858486,
       "support": 61880
     }
   },
   "binary": {
-    "detection_rate": 0.9350704262572342,
-    "false_positive_rate": 0.00988682971631642,
-    "precision": 0.945816130146563,
-    "f1": 0.9404125825303058,
-    "roc_auc": 0.9791067820158494,
-    "tp": 459992.0,
-    "fp": 26352.0,
-    "fn": 31941.0,
-    "tn": 2639012.0
+    "detection_rate": 0.948852790928846,
+    "false_positive_rate": 0.005929396510195231,
+    "precision": 0.9672507542853354,
+    "f1": 0.9579634462072695,
+    "roc_auc": 0.985943010163024,
+    "tp": 466772.0,
+    "fp": 15804.0,
+    "fn": 25161.0,
+    "tn": 2649560.0
   },
   "roc_auc_per_class": {
-    "Benign": 0.9791067817908612,
-    "FTP-BruteForce": 0.9983463576458,
-    "SSH-Bruteforce": 0.9999916018051833,
-    "DoS attacks-GoldenEye": 0.9999251837095446,
-    "DoS attacks-Slowloris": 0.9943414691701098,
-    "DoS attacks-Hulk": 0.9999945043003903,
-    "DoS attacks-SlowHTTPTest": 0.9998200373677951,
-    "DDoS attacks-LOIC-HTTP": 0.9998622283431725,
-    "DDOS attack-HOIC": 0.9998177292440493,
-    "DDOS attack-LOIC-UDP": 0.9999518452424003,
-    "Brute Force -Web": 0.9915001257031428,
-    "Brute Force -XSS": 0.9983627655025937,
-    "SQL Injection": 0.964361584413034,
-    "Infilteration": 0.7680845321516616,
-    "Bot": 0.9990988593269742
+    "Benign": 0.985943021657246,
+    "FTP-BruteForce": 0.9989766253728936,
+    "SSH-Bruteforce": 0.9999998891747464,
+    "DoS attacks-GoldenEye": 0.9999998181006106,
+    "DoS attacks-Slowloris": 0.9999985855301777,
+    "DoS attacks-Hulk": 0.999999857231317,
+    "DoS attacks-SlowHTTPTest": 0.9996948956469637,
+    "DDoS attacks-LOIC-HTTP": 0.9999956634077967,
+    "DDOS attack-HOIC": 0.9999996847152833,
+    "DDOS attack-LOIC-UDP": 0.9999802138255158,
+    "Brute Force -Web": 0.9993130239315215,
+    "Brute Force -XSS": 0.9998761863612322,
+    "SQL Injection": 0.9991321654939389,
+    "Infilteration": 0.8432577865420245,
+    "Bot": 0.9999984758252234
   },
   "model": {
     "kind": "mlp",
     "alpha": 0.5,
     "smote_min": 0,
     "params": {},
-    "val_macro_f1_raw": 0.6268909739158918,
-    "val_macro_f1": 0.684249005967256,
-    "train_seconds": 2509.8067004680634,
+    "val_macro_f1_raw": 0.7355806399503005,
+    "val_macro_f1": 0.7865940077886133,
+    "train_seconds": 3908.8779995441437,
     "n_features": 49
   }
 }
