@@ -1,1 +1,2 @@
 {"kind": "lgbm", "alpha": 0.5, "smote_min": 0, "params": {"n_estimators": 300}, "val_macro_f1_raw": 0.6804300464230922, "val_macro_f1": 0.8035759735310248, "train_seconds": 309.74049496650696, "n_features": 50, "tag": "dev_lgbm", "timestamp": "2026-11-30T20:46:44"}
+{"kind": "lgbm", "alpha": 0.5, "smote_min": 0, "params": {}, "val_macro_f1_raw": 0.7263964642877327, "val_macro_f1": 0.7992832733336311, "train_seconds": 525.0319073200226, "n_features": 49, "tag": "lgbm", "timestamp": "2026-11-30T22:30:07"}

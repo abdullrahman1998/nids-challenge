@@ -18,11 +18,15 @@ from .config import RANDOM_STATE
 class RandomForestModel:
     name = "random_forest"
 
-    def __init__(self, n_estimators: int = 200, max_depth: int | None = 30, n_jobs: int = -1, **kw):
+    # Memory-bounded defaults (8 GB RAM): bootstrap half-samples, limited depth,
+    # and fewer parallel workers (each worker holds a tree under construction).
+    def __init__(self, n_estimators: int = 100, max_depth: int | None = 25, n_jobs: int = 4,
+                 min_samples_leaf: int = 2, max_samples: float = 0.5, **kw):
         from sklearn.ensemble import RandomForestClassifier
         self.model = RandomForestClassifier(
-            n_estimators=n_estimators, max_depth=max_depth, min_samples_leaf=1,
-            max_features="sqrt", n_jobs=n_jobs, random_state=RANDOM_STATE, **kw)
+            n_estimators=n_estimators, max_depth=max_depth, min_samples_leaf=min_samples_leaf,
+            max_features="sqrt", max_samples=max_samples, n_jobs=n_jobs,
+            random_state=RANDOM_STATE, **kw)
 
     def fit(self, X, y, w, X_val=None, y_val=None, w_val=None):
         self.model.fit(X, y, sample_weight=w)

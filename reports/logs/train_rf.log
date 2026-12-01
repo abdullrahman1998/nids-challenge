@@ -1,0 +1,1 @@
+[train] rf alpha=0.5 smote_min=0 rows=1,441,327 feats=49
