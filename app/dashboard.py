@@ -77,6 +77,14 @@ div[data-testid="stMetric"] {background: rgba(148,163,184,.10); border: 1px soli
 .card {border:1px solid rgba(148,163,184,.30); border-radius:12px; padding:12px 16px; margin-bottom:10px;}
 .card h4 {margin:0 0 4px; font-size:1rem;}
 .card small {opacity:.8;}
+.flow {display:flex; flex-wrap:wrap; align-items:stretch; gap:6px; margin:4px 0 14px;}
+.step {flex:1 1 120px; border:1px solid rgba(148,163,184,.35); border-radius:12px; padding:10px 12px;
+       background:rgba(14,116,144,.08);}
+.step b {display:block; font-size:.92rem; margin-bottom:2px;}
+.step span {font-size:.78rem; opacity:.8;}
+.arrow {align-self:center; font-size:1.2rem; opacity:.6;}
+.footer {margin-top:36px; padding-top:12px; border-top:1px solid rgba(148,163,184,.3);
+         text-align:center; font-size:.8rem; opacity:.75;}
 </style>""", unsafe_allow_html=True)
 
 
@@ -112,6 +120,22 @@ def run_inference(bundle: NIDSBundle, df: pd.DataFrame, batch: int = 50_000):
         bar.progress(min(1.0, (i + batch) / len(df)), text=f"Classified {min(i + batch, len(df)):,} / {len(df):,} flows")
     bar.empty()
     return np.concatenate(labels), np.vstack(probas)
+
+
+@st.cache_data(show_spinner=False)
+def feature_importance(path: str) -> pd.DataFrame:
+    """Normalised feature importances, averaged over ensemble members by their weights."""
+    b = load_bundle(path)
+    members = getattr(b.model, "members", [b.model])
+    weights = getattr(b.model, "weights", [1.0] * len(members))
+    total = np.zeros(len(b.pipeline.selected_))
+    for m, w in zip(members, weights):
+        est = getattr(m, "model", m)
+        imp = np.asarray(getattr(est, "feature_importances_", np.zeros_like(total)), dtype=float)
+        if imp.sum() > 0:
+            total += w * imp / imp.sum()
+    df = pd.DataFrame({"Feature": list(b.pipeline.selected_), "Importance": total})
+    return df[df["Importance"] > 0].sort_values("Importance", ascending=False)
 
 
 def load_metrics(stem: str) -> dict | None:
@@ -154,7 +178,93 @@ st.markdown('<div class="hero"><h1>🛡️ Super Intrusion Detector</h1>'
             unsafe_allow_html=True)
 st.caption("ℹ️ This system **detects and reports** attacks in recorded traffic (offline analysis). "
            "It does not block traffic in real time; in production it would feed alerts to a SOC / firewall.")
+
+STEPS = [("📥 Upload", "CICFlowMeter CSV, one row per network flow"),
+         ("🧹 Clean", "drop IDs, fix ±∞ / missing values, float32"),
+         ("🎯 Select features", "49 informative flow features"),
+         ("🌲 3 models", "Random Forest · LightGBM · XGBoost"),
+         ("🗳️ Vote", "weighted soft-voting + macro-F1 decision biases"),
+         ("📄 Report", "Benign or 1 of 14 attacks, ranked by severity")]
+with st.expander("⚙️ How it works", expanded=False):
+    st.markdown('<div class="flow">' + '<div class="arrow">→</div>'.join(
+        f'<div class="step"><b>{t}</b><span>{d}</span></div>' for t, d in STEPS) + "</div>",
+        unsafe_allow_html=True)
+    st.caption("Trained on CSE-CIC-IDS2018 (16.2 M flows). Test macro-F1 0.856 · detection rate 95.4% · "
+               "false-positive rate 0.76% on a leakage-safe held-out split.")
 tab_report, tab_model, tab_guide = st.tabs(["📄 Threat report", "📊 Model card", "🧭 Attack guide"])
+
+with tab_model:
+    st.subheader(f"Model: {FRIENDLY.get(model_path.stem, model_path.stem)}")
+    if test_m:
+        if test_m.get("note"):
+            st.info(test_m["note"])
+        c = st.columns(4)
+        c[0].metric("Test macro-F1", f"{test_m['macro_f1']:.4f}")
+        c[1].metric("Test accuracy", f"{test_m['accuracy']:.4f}")
+        c[2].metric("Detection rate", f"{test_m['binary']['detection_rate']:.4f}")
+        c[3].metric("False-positive rate", f"{test_m['binary']['false_positive_rate']:.5f}")
+        pc = pd.DataFrame(test_m["per_class"]).T
+        fig = px.bar(pc.reset_index(), x="f1", y="index", orientation="h", range_x=[0, 1],
+                     color="f1", color_continuous_scale="RdYlGn", range_color=[0, 1],
+                     title="Per-class F1 on the held-out test split")
+        fig.update_layout(yaxis={"categoryorder": "total ascending", "title": None}, height=480,
+                          coloraxis_showscale=False)
+        st.plotly_chart(fig, width="stretch")
+        st.dataframe(pc.style.format(
+            {"precision": "{:.4f}", "recall": "{:.4f}", "f1": "{:.4f}", "support": "{:,.0f}"}),
+            width="stretch")
+    # comparison of all evaluated models
+    rows = []
+    for p in models:
+        m = load_metrics(p.stem)
+        if m and p.stem != "best":
+            rows.append({"Model": FRIENDLY.get(p.stem, p.stem), "Macro-F1": m["macro_f1"],
+                         "Detection rate": m["binary"]["detection_rate"],
+                         "False-positive rate": m["binary"]["false_positive_rate"]})
+    if rows:
+        st.markdown("**All evaluated models (test split)**")
+        st.dataframe(pd.DataFrame(rows).sort_values("Macro-F1", ascending=False).style.format(
+            {"Macro-F1": "{:.4f}", "Detection rate": "{:.4f}", "False-positive rate": "{:.5f}"}),
+            width="stretch", hide_index=True)
+    fi = feature_importance(str(model_path)).head(15)
+    if len(fi):
+        fig = px.bar(fi, x="Importance", y="Feature", orientation="h",
+                     title="Top-15 features the model relies on (importance, averaged over ensemble members)")
+        fig.update_traces(marker_color="#0e7490")
+        fig.update_layout(yaxis={"categoryorder": "total ascending", "title": None}, height=460,
+                          xaxis_tickformat=".0%")
+        st.plotly_chart(fig, width="stretch")
+        st.caption("Higher = the trees split on this feature more often / with more gain. The minimum forward segment size, "
+                   "inter-arrival times, the initial TCP window and the destination port matter most.")
+    figs = REPORTS_DIR / "figures"
+    i1, i2 = st.columns(2)
+    for col, (fname, cap) in zip([i1, i2, i1, i2],
+                                 [(f"cm_{model_path.stem}.png", "Confusion matrix (test split)"),
+                                  (f"roc_{model_path.stem}.png", "ROC curves (test split)"),
+                                  ("mutual_information.png", "Feature relevance (mutual information)"),
+                                  ("class_distribution.png", "Class distribution")]):
+        if (figs / fname).exists():
+            col.image(str(figs / fname), caption=cap)
+    with st.expander("Model metadata and selected features"):
+        st.json({k: v for k, v in meta.items() if k != "features"}, expanded=False)
+        st.markdown(", ".join(f"`{f}`" for f in bundle.pipeline.selected_))
+
+with tab_guide:
+    st.subheader("The 14 attack types the model detects")
+    st.caption("What each attack is, how severe it is, the recommended response, and how well the "
+               "model detects it (F1 on the held-out test split).")
+    pcf = (load_metrics("best") or {}).get("per_class", {})
+    guide = pd.DataFrame([{"Attack": a, "Severity": SEVERITY[a], "What it is": d, "Recommended response": r,
+                           "Model F1": pcf.get(a, {}).get("f1")} for a, (d, r) in PLAYBOOK.items()])
+    guide["_o"] = guide["Severity"].map(SEV_ORDER.index)
+    guide = guide.sort_values(["_o", "Attack"]).drop(columns="_o")
+    st.dataframe(guide, hide_index=True, width="stretch",
+                 column_config={"Model F1": st.column_config.ProgressColumn(
+                     "Model F1", min_value=0.0, max_value=1.0, format="%.3f")})
+
+st.markdown('<div class="footer">Super Intrusion Detector · Abdulrahman Abdulla Almarri &amp; Ali Rashid Alnaimi · '
+            'Joaan Bin Jassim Academy for Defence Studies · Supervisor: Dr. Mouatez Karbab · 2026</div>',
+            unsafe_allow_html=True)
 
 with tab_report:
     c1, c2 = st.columns([3, 1])
@@ -319,62 +429,3 @@ with tab_report:
         fig.update_layout(title="Confusion matrix (row-normalised colour, counts as text)",
                           xaxis_title="Predicted", yaxis_title="True", height=600, yaxis_autorange="reversed")
         st.plotly_chart(fig, width="stretch")
-
-with tab_model:
-    st.subheader(f"Model: {FRIENDLY.get(model_path.stem, model_path.stem)}")
-    if test_m:
-        if test_m.get("note"):
-            st.info(test_m["note"])
-        c = st.columns(4)
-        c[0].metric("Test macro-F1", f"{test_m['macro_f1']:.4f}")
-        c[1].metric("Test accuracy", f"{test_m['accuracy']:.4f}")
-        c[2].metric("Detection rate", f"{test_m['binary']['detection_rate']:.4f}")
-        c[3].metric("False-positive rate", f"{test_m['binary']['false_positive_rate']:.5f}")
-        pc = pd.DataFrame(test_m["per_class"]).T
-        fig = px.bar(pc.reset_index(), x="f1", y="index", orientation="h", range_x=[0, 1],
-                     color="f1", color_continuous_scale="RdYlGn", range_color=[0, 1],
-                     title="Per-class F1 on the held-out test split")
-        fig.update_layout(yaxis={"categoryorder": "total ascending", "title": None}, height=480,
-                          coloraxis_showscale=False)
-        st.plotly_chart(fig, width="stretch")
-        st.dataframe(pc.style.format(
-            {"precision": "{:.4f}", "recall": "{:.4f}", "f1": "{:.4f}", "support": "{:,.0f}"}),
-            width="stretch")
-    # comparison of all evaluated models
-    rows = []
-    for p in models:
-        m = load_metrics(p.stem)
-        if m and p.stem != "best":
-            rows.append({"Model": FRIENDLY.get(p.stem, p.stem), "Macro-F1": m["macro_f1"],
-                         "Detection rate": m["binary"]["detection_rate"],
-                         "False-positive rate": m["binary"]["false_positive_rate"]})
-    if rows:
-        st.markdown("**All evaluated models (test split)**")
-        st.dataframe(pd.DataFrame(rows).sort_values("Macro-F1", ascending=False).style.format(
-            {"Macro-F1": "{:.4f}", "Detection rate": "{:.4f}", "False-positive rate": "{:.5f}"}),
-            width="stretch", hide_index=True)
-    figs = REPORTS_DIR / "figures"
-    i1, i2 = st.columns(2)
-    for col, (fname, cap) in zip([i1, i2, i1, i2],
-                                 [(f"cm_{model_path.stem}.png", "Confusion matrix (test split)"),
-                                  (f"roc_{model_path.stem}.png", "ROC curves (test split)"),
-                                  ("mutual_information.png", "Feature relevance (mutual information)"),
-                                  ("class_distribution.png", "Class distribution")]):
-        if (figs / fname).exists():
-            col.image(str(figs / fname), caption=cap)
-    with st.expander("Model metadata and selected features"):
-        st.json({k: v for k, v in meta.items() if k != "features"}, expanded=False)
-        st.markdown(", ".join(f"`{f}`" for f in bundle.pipeline.selected_))
-
-with tab_guide:
-    st.subheader("The 14 attack types the model detects")
-    st.caption("What each attack is, how severe it is, the recommended response, and how well the "
-               "model detects it (F1 on the held-out test split).")
-    pcf = (load_metrics("best") or {}).get("per_class", {})
-    guide = pd.DataFrame([{"Attack": a, "Severity": SEVERITY[a], "What it is": d, "Recommended response": r,
-                           "Model F1": pcf.get(a, {}).get("f1")} for a, (d, r) in PLAYBOOK.items()])
-    guide["_o"] = guide["Severity"].map(SEV_ORDER.index)
-    guide = guide.sort_values(["_o", "Attack"]).drop(columns="_o")
-    st.dataframe(guide, hide_index=True, width="stretch",
-                 column_config={"Model F1": st.column_config.ProgressColumn(
-                     "Model F1", min_value=0.0, max_value=1.0, format="%.3f")})
