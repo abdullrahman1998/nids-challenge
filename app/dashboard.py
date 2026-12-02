@@ -1,4 +1,4 @@
-"""SOC Threat Detection Dashboard (Streamlit).
+"""Super Intrusion Detector - network threat dashboard (Streamlit).
 
 Run:  python main.py dashboard     (or: streamlit run app/dashboard.py)
 
@@ -63,7 +63,7 @@ FRIENDLY = {"best": "★ Final model (deployed)", "ensemble": "Ensemble (RF + Li
             "ensemble4": "Ensemble incl. MLP", "rf": "Random Forest", "xgb": "XGBoost",
             "lgbm": "LightGBM", "mlp": "MLP (neural network)"}
 
-st.set_page_config(page_title="NIDS Threat Dashboard", page_icon="🛡️", layout="wide")
+st.set_page_config(page_title="Super Intrusion Detector", page_icon="🛡️", layout="wide")
 st.markdown("""
 <style>
 .block-container {padding-top: 1.6rem;}
@@ -120,7 +120,7 @@ def load_metrics(stem: str) -> dict | None:
 
 
 # ------------------------------------------------------------------ sidebar
-st.sidebar.title("🛡️ NIDS Threat Dashboard")
+st.sidebar.title("🛡️ Super Intrusion Detector")
 st.sidebar.caption("CSE-CIC-IDS2018 · 15-class flow classifier")
 models = available_models()
 if not models:
@@ -140,15 +140,21 @@ min_score = st.sidebar.slider("Minimum threat score to list a flow", 0.0, 1.0, 0
                               help="Threat score = 1 − P(Benign). Flows predicted as attacks are listed "
                                    "when their score is at least this value.")
 with st.sidebar.expander("About"):
+    st.markdown("**Team:** Abdulrahman Abdulla Almarri · Ali Rashid Alnaimi  \n"
+                "**Supervisor:** Dr. Moataz Karbab  \n"
+                "**Joaan Bin Jassim Academy for Defence Studies**, Doha, Qatar")
     st.markdown("Each network flow (CICFlowMeter features) is classified into Benign or one of 14 attack "
-                "types. Decision biases are tuned for macro-F1. The model and all preprocessing are "
-                "loaded from a single bundle in `models/`.")
+                "types. Decision biases are tuned for macro-F1.  \n"
+                "[Source code on GitHub](https://github.com/abdullrahman1998/nids-challenge)")
 
 # ------------------------------------------------------------------ header + input
-st.markdown('<div class="hero"><h1>🛡️ Network Threat Report</h1>'
-            '<p>Upload CICFlowMeter traffic → every flow is classified → threats ranked by severity</p></div>',
+st.markdown('<div class="hero"><h1>🛡️ Super Intrusion Detector</h1>'
+            '<p>Machine-learning network intrusion detection on CSE-CIC-IDS2018 · '
+            'Upload CICFlowMeter traffic → every flow is classified → threats ranked by severity</p></div>',
             unsafe_allow_html=True)
-tab_report, tab_model = st.tabs(["📄 Threat report", "📊 Model card"])
+st.caption("ℹ️ This system **detects and reports** attacks in recorded traffic (offline analysis). "
+           "It does not block traffic in real time; in production it would feed alerts to a SOC / firewall.")
+tab_report, tab_model, tab_guide = st.tabs(["📄 Threat report", "📊 Model card", "🧭 Attack guide"])
 
 with tab_report:
     c1, c2 = st.columns([3, 1])
@@ -359,3 +365,16 @@ with tab_model:
     with st.expander("Model metadata and selected features"):
         st.json({k: v for k, v in meta.items() if k != "features"}, expanded=False)
         st.markdown(", ".join(f"`{f}`" for f in bundle.pipeline.selected_))
+
+with tab_guide:
+    st.subheader("The 14 attack types the model detects")
+    st.caption("What each attack is, how severe it is, the recommended response, and how well the "
+               "model detects it (F1 on the held-out test split).")
+    pcf = (load_metrics("best") or {}).get("per_class", {})
+    guide = pd.DataFrame([{"Attack": a, "Severity": SEVERITY[a], "What it is": d, "Recommended response": r,
+                           "Model F1": pcf.get(a, {}).get("f1")} for a, (d, r) in PLAYBOOK.items()])
+    guide["_o"] = guide["Severity"].map(SEV_ORDER.index)
+    guide = guide.sort_values(["_o", "Attack"]).drop(columns="_o")
+    st.dataframe(guide, hide_index=True, width="stretch",
+                 column_config={"Model F1": st.column_config.ProgressColumn(
+                     "Model F1", min_value=0.0, max_value=1.0, format="%.3f")})
