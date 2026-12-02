@@ -141,7 +141,7 @@ min_score = st.sidebar.slider("Minimum threat score to list a flow", 0.0, 1.0, 0
                                    "when their score is at least this value.")
 with st.sidebar.expander("About"):
     st.markdown("**Team:** Abdulrahman Abdulla Almarri · Ali Rashid Alnaimi  \n"
-                "**Supervisor:** Dr. Moataz Karbab  \n"
+                "**Supervisor:** Dr. Mouatez Karbab  \n"
                 "**Joaan Bin Jassim Academy for Defence Studies**, Doha, Qatar")
     st.markdown("Each network flow (CICFlowMeter features) is classified into Benign or one of 14 attack "
                 "types. Decision biases are tuned for macro-F1.  \n"
