@@ -62,6 +62,7 @@ FRIENDLY = {"best": "★ Final model (deployed)", "ensemble": "Ensemble (RF + Li
             "final_lgbm": "Final LightGBM (train+test)", "final_xgb": "Final XGBoost (train+test)",
             "ensemble4": "Ensemble incl. MLP", "rf": "Random Forest", "xgb": "XGBoost",
             "lgbm": "LightGBM", "mlp": "MLP (neural network)"}
+COMPARED = ["ensemble", "xgb", "rf", "lgbm", "ensemble4", "mlp"]  # models shown in the comparison table
 
 st.set_page_config(page_title="Super Intrusion Detector", page_icon="🛡️", layout="wide")
 st.markdown("""
@@ -213,16 +214,17 @@ with tab_model:
         st.dataframe(pc.style.format(
             {"precision": "{:.4f}", "recall": "{:.4f}", "f1": "{:.4f}", "support": "{:,.0f}"}),
             width="stretch")
-    # comparison of all evaluated models
+    # comparison of all evaluated models (from the saved metrics, so it also works when only
+    # the deployed bundle is present, e.g. on Streamlit Cloud)
     rows = []
-    for p in models:
-        m = load_metrics(p.stem)
-        if m and p.stem != "best":
-            rows.append({"Model": FRIENDLY.get(p.stem, p.stem), "Macro-F1": m["macro_f1"],
+    for stem in COMPARED:
+        m = load_metrics(stem)
+        if m:
+            rows.append({"Model": FRIENDLY.get(stem, stem), "Macro-F1": m["macro_f1"],
                          "Detection rate": m["binary"]["detection_rate"],
                          "False-positive rate": m["binary"]["false_positive_rate"]})
     if rows:
-        st.markdown("**All evaluated models (test split)**")
+        st.markdown("**All evaluated models (held-out test split)**")
         st.dataframe(pd.DataFrame(rows).sort_values("Macro-F1", ascending=False).style.format(
             {"Macro-F1": "{:.4f}", "Detection rate": "{:.4f}", "False-positive rate": "{:.5f}"}),
             width="stretch", hide_index=True)
@@ -422,6 +424,10 @@ with tab_report:
         e[1].metric("Accuracy", f"{(y == pred).mean():.4f}")
         e[2].metric("Attack detection rate", f"{(att & patt).sum() / max(att.sum(), 1):.4f}")
         e[3].metric("False-positive rate", f"{(~att & patt).sum() / max((~att).sum(), 1):.4f}")
+        caught, n_att = int((att & patt).sum()), int(att.sum())
+        st.markdown(f"**Attacks caught: {caught:,} of {n_att:,} ({caught / max(n_att, 1):.1%})** · "
+                    f"missed: {n_att - caught:,} · false alarms: {int((~att & patt).sum()):,} "
+                    f"of {int((~att).sum()):,} benign flows")
         cm = confusion_matrix(y, pred, labels=labs)
         cmn = cm / np.maximum(cm.sum(1, keepdims=True), 1)
         fig = go.Figure(go.Heatmap(z=cmn, x=labs, y=labs, colorscale="Blues", zmin=0, zmax=1,

@@ -20,7 +20,7 @@ Raw CSVs ──► Phase 1: data engineering ──► Phase 2: models ──►
 Requires **Python 3.12** and about 8 GB RAM. You need about 20 GB of disk if you rebuild from raw data.
 
 ```bash
-git clone <this repo> && cd nids-challenge
+git clone https://github.com/abdullrahman1998/nids-challenge.git && cd nids-challenge
 python -m venv .venv
 # Windows: .venv\Scripts\activate      Linux/macOS: source .venv/bin/activate
 pip install -r requirements.txt --extra-index-url https://download.pytorch.org/whl/cpu
@@ -127,5 +127,5 @@ src/nids/             config, download, preprocess, dataset, features, eda, mode
 app/dashboard.py      Streamlit dashboard  (app/sample_flows.csv: labelled demo traffic)
 tests/                pytest unit tests (no data needed)
 reports/              metrics, experiment log, figures
-models/               trained bundles (git-ignored; produced by main.py)
+models/               best.joblib = the final deployed bundle (other bundles are produced by main.py)
 ```

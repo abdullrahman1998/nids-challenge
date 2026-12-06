@@ -11,7 +11,7 @@ Each entry says which claim in the paper it may support. Do not cite any referen
 | sommer2010 | R. Sommer, V. Paxson, "Outside the Closed World: On Using Machine Learning for Network Intrusion Detection," *IEEE S&P*, 2010, pp. 305–316. doi:10.1109/SP.2010.25 | Challenges of applying ML to NIDS (cost of errors and false positives, semantic gap, evaluation difficulties). |
 | he2009 | H. He, E. A. Garcia, "Learning from Imbalanced Data," *IEEE TKDE*, vol. 21, no. 9, pp. 1263–1284, 2009. doi:10.1109/TKDE.2008.239 | Survey of imbalanced learning: sampling, cost-sensitive learning, assessment metrics. |
 | chawla2002 | N. V. Chawla, K. W. Bowyer, L. O. Hall, W. P. Kegelmeyer, "SMOTE: Synthetic Minority Over-sampling Technique," *JAIR*, vol. 16, pp. 321–357, 2002. | The SMOTE algorithm. |
-| lipton2014 | Z. C. Lipton, C. Elkan, B. Naryanaswamy, "Optimal Thresholding of Classifiers to Maximize F1 Measure," *ECML PKDD*, 2014. | F1 is maximised by tuning the decision threshold, not by using 0.5. Justifies tuning per-class biases. |
+| lipton2014 | Z. C. Lipton, C. Elkan, B. Narayanaswamy, "Optimal Thresholding of Classifiers to Maximize F1 Measure," *ECML PKDD*, 2014. | F1 is maximised by tuning the decision threshold, not by using 0.5. Justifies tuning per-class biases. |
 | breiman2001 | L. Breiman, "Random Forests," *Machine Learning*, vol. 45, no. 1, pp. 5–32, 2001. | The Random Forest baseline. |
 | chen2016 | T. Chen, C. Guestrin, "XGBoost: A Scalable Tree Boosting System," *Proc. KDD*, 2016, pp. 785–794. | XGBoost. |
 | ke2017 | G. Ke et al., "LightGBM: A Highly Efficient Gradient Boosting Decision Tree," *NeurIPS*, 2017. | LightGBM (histogram-based, leaf-wise GBDT). |
