@@ -92,8 +92,10 @@ def cmd_score(a):
 
 
 def cmd_dashboard(a):
-    subprocess.run([sys.executable, "-m", "streamlit", "run", str(ROOT / "app" / "dashboard.py")],
-                   check=False)
+    # headless: skip Streamlit's first-run e-mail prompt, which otherwise blocks startup
+    print("Dashboard: http://localhost:8501")
+    subprocess.run([sys.executable, "-m", "streamlit", "run", str(ROOT / "app" / "dashboard.py"),
+                    "--server.headless", "true"], check=False)
 
 
 def cmd_all(a):
