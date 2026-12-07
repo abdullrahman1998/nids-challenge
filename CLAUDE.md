@@ -32,7 +32,7 @@ Windows 11, 7.6 GB RAM, 12 logical cores, no GPU, ~140 GB free on C:.
 - Bash tool collapses `\\` in heredocs → write scripts with the Write tool when they contain backslashes (LaTeX!).
 - [x] Phase 3: Streamlit dashboard redesigned (threat level, severity donut, timeline, attack cards+playbook, model comparison); headless-tested with AppTest.
 - [x] main.py CLI, README results, tests (10 passing: `pytest -q`)
-- [x] Paper filled; authors = Abdulrahman Abdulla Almarri & Ali Rashid Alnaimi, Joaan Bin Jassim Academy for Defence Studies. Compiled on Overleaf = exactly 4 pages (PDF in Downloads). Pending: user fixes ref [8] typo Naryanaswamy->Narayanaswamy in Overleaf (already fixed in repo), adds the GitHub link sentence (added in repo 2026-12-07, end of Sec. dashboard paragraph), checks still 4 pages, and re-downloads PDF.
+- [x] Paper filled; authors = Abdulrahman Abdulla Almarri & Ali Rashid Alnaimi, Joaan Bin Jassim Academy for Defence Studies. Compiled on Overleaf = exactly 4 pages. Overleaf now in sync with repo (ref [8] typo fixed + GitHub link added, still 4 pages; confirmed by user 2026-12-07).
 - [x] GitHub: https://github.com/abdullrahman1998/nids-challenge (public, master). gh at C:\Program Files\GitHub CLI\gh.exe (not on PATH).
 - [x] Live demo: https://super-intrusion-detector.streamlit.app/ (Streamlit Cloud, entry app/dashboard.py, app/requirements.txt). Auto-redeploys on push. Keep-awake GitHub Action every 6 h (.github/workflows/keep-awake.yml); wake-click path not yet observed.
 - [x] Dashboard: renamed Super Intrusion Detector, About (team, supervisor Dr. Mouatez Karbab), scope note, How-it-works, feature-importance chart, Attack guide tab, footer.
